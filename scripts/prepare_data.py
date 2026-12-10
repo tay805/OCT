@@ -8,8 +8,8 @@ from sklearn.model_selection import StratifiedGroupKFold
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from octbench.common import file_sha256, load_config, write_json
-from octbench.data import hash_images, index_kermany, index_octdl, near_duplicate_pairs
+from octbench.common import file_sha256, load_config, obj_sha256, read_json, write_json
+from octbench.data import cached_hashes, index_kermany, index_octdl, near_duplicate_pairs
 
 
 def patient_majority_label(df):
@@ -34,6 +34,11 @@ def main():
     cfg = load_config(a.config)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    done_path = out / "prepare_done.json"
+    split_cfg_sha = obj_sha256({x: cfg[x] for x in ["seed_split", "classes", "split", "xai_subset"]})
+    if done_path.exists() and read_json(done_path).get("split_config_sha256") == split_cfg_sha:
+        print("skip", out)
+        return
     report = {}
     removed = []
 
@@ -44,7 +49,7 @@ def main():
     report["kermany_label_folder_mismatch"] = int((k["label"] != k["folder_label"]).sum())
     report["kermany_official_split_raw"] = k["official_split"].value_counts().to_dict()
 
-    md5, ph, h, w = hash_images(k["path"].tolist(), a.workers)
+    md5, ph, h, w = cached_hashes(k["path"].tolist(), out / "hash_cache" / "kermany", a.workers)
     k["md5"] = md5
     k["phash"] = ph
     k["height"] = h
@@ -118,7 +123,7 @@ def main():
     report["octdl_rows_matched"] = int(len(o))
     report["octdl_rows_unmatched"] = int(len(unmatched))
     unmatched.to_csv(out / "octdl_unmatched.csv", index=False)
-    omd5, oph, oh, ow = hash_images(o["path"].tolist(), a.workers)
+    omd5, oph, oh, ow = cached_hashes(o["path"].tolist(), out / "hash_cache" / "octdl", a.workers)
     o["md5"] = omd5
     o["height"] = oh
     o["width"] = ow
@@ -155,6 +160,7 @@ def main():
         "split_csv_sha256": file_sha256(out / "split.csv"),
         "config_sha256": file_sha256(a.config),
     })
+    write_json(done_path, {"split_config_sha256": split_cfg_sha, "split_csv_sha256": file_sha256(out / "split.csv")})
     print(pd.DataFrame(counts_table(k, "subset")).to_string(index=False))
     print(report)
 

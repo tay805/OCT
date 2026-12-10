@@ -1,4 +1,5 @@
 import hashlib
+import os
 import re
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -127,3 +128,30 @@ def near_duplicate_pairs(hashes_a, groups_a, hashes_b, groups_b, max_dist, same=
         pairs.append(np.stack([ii, jj, dd], axis=1))
     out = np.concatenate(pairs).astype(np.int64) if pairs else np.zeros((0, 3), dtype=np.int64)
     return out, within
+
+
+def cached_hashes(paths, cache_dir, workers=4, chunk=5000):
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    done = {}
+    for f in sorted(cache_dir.glob("part_*.csv")):
+        c = pd.read_csv(f, dtype={"md5": str, "phash": str})
+        for r in c.itertuples():
+            done[r.path] = (r.md5, int(r.phash), int(r.height), int(r.width))
+    todo = [p for p in paths if p not in done]
+    n_parts = len(list(cache_dir.glob("part_*.csv")))
+    for s in range(0, len(todo), chunk):
+        part = todo[s:s + chunk]
+        md5, ph, h, w = hash_images(part, workers)
+        rows = pd.DataFrame({"path": part, "md5": md5, "phash": [str(int(x)) for x in ph], "height": h, "width": w})
+        target = cache_dir / ("part_%05d.csv" % n_parts)
+        tmp = cache_dir / ("part_%05d.csv.tmp" % n_parts)
+        rows.to_csv(tmp, index=False)
+        os.replace(tmp, target)
+        n_parts += 1
+        for r in rows.itertuples():
+            done[r.path] = (r.md5, int(r.phash), int(r.height), int(r.width))
+        print("hashed", min(s + chunk, len(todo)), "of", len(todo))
+    md5 = [done[p][0] for p in paths]
+    ph = np.array([done[p][1] for p in paths], dtype=np.uint64)
+    return md5, ph, [done[p][2] for p in paths], [done[p][3] for p in paths]

@@ -1,3 +1,4 @@
+import os
 import time
 from pathlib import Path
 
@@ -73,9 +74,23 @@ def predict(model, loader, device, amp):
     return np.concatenate(probs), np.concatenate(labels)
 
 
+def atomic_save(obj, path):
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
+def epoch_order(n, seed, epoch):
+    gen = torch.Generator()
+    gen.manual_seed(seed * 100003 + epoch)
+    return torch.randperm(n, generator=gen).tolist()
+
+
 def run_training(cfg, model_key, seed, split_csv, data_root, out_dir, max_epochs=None, tag="benchmark"):
     t = cfg["train"]
     classes = cfg["classes"]
+    ckpt_minutes = cfg.get("runtime", {}).get("checkpoint_every_minutes", 10)
     max_epochs = max_epochs or t["max_epochs"]
     run_spec = {"model": cfg["models"][model_key], "seed": seed, "train": t, "classes": classes,
                 "split_sha256": file_sha256(split_csv), "max_epochs": max_epochs, "tag": tag}
@@ -93,14 +108,12 @@ def run_training(cfg, model_key, seed, split_csv, data_root, out_dir, max_epochs
     df = pd.read_csv(split_csv)
     tr = df[df["subset"] == "train"].reset_index(drop=True)
     va = df[df["subset"] == "val_select"].reset_index(drop=True)
-    g = torch.Generator()
-    g.manual_seed(seed)
-    tl = DataLoader(OCTDataset(data_root, tr, classes, build_transforms(t, True)), batch_size=t["batch_size"],
-                    shuffle=True, num_workers=t["num_workers"], pin_memory=True, drop_last=False, generator=g,
-                    persistent_workers=t["num_workers"] > 0)
+    train_ds = OCTDataset(data_root, tr, classes, build_transforms(t, True))
     vl = DataLoader(OCTDataset(data_root, va, classes, build_transforms(t, False)),
                     batch_size=cfg["inference"]["batch_size"], shuffle=False, num_workers=t["num_workers"],
                     pin_memory=True)
+    bs = t["batch_size"]
+    steps_per_epoch = (len(train_ds) + bs - 1) // bs
 
     counts = tr["label"].value_counts().reindex(classes).values.astype(np.float64)
     weights = counts.sum() / (len(classes) * counts)
@@ -108,81 +121,100 @@ def run_training(cfg, model_key, seed, split_csv, data_root, out_dir, max_epochs
     n_params = int(sum(p.numel() for p in model.parameters() if p.requires_grad))
     crit = torch.nn.CrossEntropyLoss(weight=torch.tensor(weights, dtype=torch.float32, device=device))
     opt = torch.optim.AdamW(model.parameters(), lr=t["lr"], weight_decay=t["weight_decay"], betas=tuple(t["betas"]))
-    steps_per_epoch = len(tl)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda_factory(t["warmup_epochs"] * steps_per_epoch,
                                                                      max_epochs * steps_per_epoch))
     scaler = torch.amp.GradScaler("cuda", enabled=t["amp"] and device.type == "cuda")
 
     state_path = out / "last_state.pt"
     log_path = out / "log.csv"
-    start_epoch, best_f1, best_epoch, bad, elapsed = 0, -1.0, -1, 0, 0.0
-    log = []
+    st = {"epoch": 0, "batch": 0, "loss_sum": 0.0, "n_seen": 0, "epoch_train_seconds": 0.0, "best_f1": -1.0,
+          "best_epoch": -1, "bad": 0, "elapsed": 0.0, "log": [], "n_resumes": 0, "peak": 0}
     if state_path.exists():
-        st = torch.load(state_path, map_location=device, weights_only=False)
-        if st["run_hash"] == run_hash:
-            model.load_state_dict(st["model"])
-            opt.load_state_dict(st["opt"])
-            sched.load_state_dict(st["sched"])
-            scaler.load_state_dict(st["scaler"])
-            start_epoch, best_f1, best_epoch, bad, elapsed = st["epoch"] + 1, st["best_f1"], st["best_epoch"], st["bad"], st["elapsed"]
-            torch.set_rng_state(st["rng_cpu"])
-            g.set_state(st["rng_loader"])
-            log = pd.read_csv(log_path).to_dict(orient="records") if log_path.exists() else []
-            print("resume", out, "epoch", start_epoch)
+        saved = torch.load(state_path, map_location=device, weights_only=False)
+        if saved["run_hash"] == run_hash:
+            model.load_state_dict(saved["model"])
+            opt.load_state_dict(saved["opt"])
+            sched.load_state_dict(saved["sched"])
+            scaler.load_state_dict(saved["scaler"])
+            st = saved["st"]
+            st["n_resumes"] += 1
+            print("resume", out, "epoch", st["epoch"], "batch", st["batch"])
+
+    def save_state():
+        if device.type == "cuda":
+            st["peak"] = max(st["peak"], int(torch.cuda.max_memory_allocated()))
+        atomic_save({"run_hash": run_hash, "model": model.state_dict(), "opt": opt.state_dict(),
+                     "sched": sched.state_dict(), "scaler": scaler.state_dict(), "st": st}, state_path)
+
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats()
 
-    for epoch in range(start_epoch, max_epochs):
-        if bad >= t["patience"]:
-            break
-        model.train()
-        t0 = time.time()
-        loss_sum, n_seen = 0.0, 0
-        for x, y in tl:
-            x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
-            opt.zero_grad(set_to_none=True)
-            with torch.autocast("cuda", dtype=torch.float16, enabled=t["amp"] and device.type == "cuda"):
-                loss = crit(model(x), y)
-            scaler.scale(loss).backward()
-            scaler.step(opt)
-            scaler.update()
-            sched.step()
-            loss_sum += loss.item() * len(y)
-            n_seen += len(y)
-        if device.type == "cuda":
-            torch.cuda.synchronize()
-        train_time = time.time() - t0
+    while st["epoch"] < max_epochs and st["bad"] < t["patience"]:
+        epoch = st["epoch"]
+        if st["batch"] < steps_per_epoch:
+            order = epoch_order(len(train_ds), seed, epoch)[st["batch"] * bs:]
+            torch.manual_seed(seed * 100003 + epoch * 1009 + st["batch"])
+            tl = DataLoader(train_ds, batch_size=bs, sampler=order, num_workers=t["num_workers"], pin_memory=True,
+                            drop_last=False)
+            model.train()
+            seg_start = time.time()
+            last_ckpt = seg_start
+            for x, y in tl:
+                x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+                opt.zero_grad(set_to_none=True)
+                with torch.autocast("cuda", dtype=torch.float16, enabled=t["amp"] and device.type == "cuda"):
+                    loss = crit(model(x), y)
+                scaler.scale(loss).backward()
+                scaler.step(opt)
+                scaler.update()
+                sched.step()
+                st["loss_sum"] += loss.item() * len(y)
+                st["n_seen"] += len(y)
+                st["batch"] += 1
+                now = time.time()
+                if now - last_ckpt > ckpt_minutes * 60 and st["batch"] < steps_per_epoch:
+                    if device.type == "cuda":
+                        torch.cuda.synchronize()
+                    now = time.time()
+                    st["epoch_train_seconds"] += now - seg_start
+                    st["elapsed"] += now - seg_start
+                    save_state()
+                    seg_start = time.time()
+                    last_ckpt = seg_start
+            if device.type == "cuda":
+                torch.cuda.synchronize()
+            now = time.time()
+            st["epoch_train_seconds"] += now - seg_start
+            st["elapsed"] += now - seg_start
+            save_state()
         t1 = time.time()
         p, yv = predict(model, vl, device, cfg["inference"]["amp"])
         val_time = time.time() - t1
+        st["elapsed"] += val_time
         f1 = float(f1_score(yv, p.argmax(1), average="macro", labels=list(range(len(classes))), zero_division=0))
-        elapsed += train_time + val_time
-        improved = f1 > best_f1
-        if improved:
-            best_f1, best_epoch, bad = f1, epoch, 0
-            torch.save(model.state_dict(), out / "best.pt")
+        if f1 > st["best_f1"]:
+            st["best_f1"], st["best_epoch"], st["bad"] = f1, epoch, 0
+            atomic_save(model.state_dict(), out / "best.pt")
         else:
-            bad += 1
-        log.append({"epoch": epoch, "train_loss": loss_sum / n_seen, "val_select_macro_f1": f1,
-                    "train_seconds": train_time, "val_seconds": val_time, "lr_end": sched.get_last_lr()[0]})
-        pd.DataFrame(log).to_csv(log_path, index=False)
-        torch.save({"run_hash": run_hash, "model": model.state_dict(), "opt": opt.state_dict(),
-                    "sched": sched.state_dict(), "scaler": scaler.state_dict(), "epoch": epoch, "best_f1": best_f1,
-                    "best_epoch": best_epoch, "bad": bad, "elapsed": elapsed, "rng_cpu": torch.get_rng_state(),
-                    "rng_loader": g.get_state()}, state_path)
-        print(model_key, seed, "epoch", epoch, "loss", round(loss_sum / n_seen, 4), "val_f1", round(f1, 4),
-              "sec", round(train_time + val_time, 1))
+            st["bad"] += 1
+        st["log"].append({"epoch": epoch, "train_loss": st["loss_sum"] / st["n_seen"], "val_select_macro_f1": f1,
+                          "train_seconds": st["epoch_train_seconds"], "val_seconds": val_time,
+                          "lr_end": sched.get_last_lr()[0], "resumes_so_far": st["n_resumes"]})
+        pd.DataFrame(st["log"]).to_csv(log_path, index=False)
+        print(model_key, seed, "epoch", epoch, "loss", round(st["loss_sum"] / st["n_seen"], 4), "val_f1", round(f1, 4),
+              "sec", round(st["epoch_train_seconds"] + val_time, 1))
+        st.update({"epoch": epoch + 1, "batch": 0, "loss_sum": 0.0, "n_seen": 0, "epoch_train_seconds": 0.0})
+        save_state()
 
-    peak = int(torch.cuda.max_memory_allocated()) if device.type == "cuda" else None
-    res = {"run_hash": run_hash, "spec": run_spec, "n_params": n_params, "best_epoch": best_epoch,
-           "best_val_select_macro_f1": best_f1, "epochs_run": len(log), "train_wallclock_seconds": elapsed,
-           "peak_train_memory_bytes_since_last_start": peak,
+    res = {"run_hash": run_hash, "spec": run_spec, "n_params": n_params, "best_epoch": st["best_epoch"],
+           "best_val_select_macro_f1": st["best_f1"], "epochs_run": len(st["log"]),
+           "train_wallclock_seconds": st["elapsed"], "n_resumes": st["n_resumes"],
+           "peak_train_memory_bytes": st["peak"] if device.type == "cuda" else None,
            "best_checkpoint_sha256": file_sha256(out / "best.pt"),
            "device": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu",
            "torch": torch.__version__, "timm": timm.__version__,
            "cuda": torch.version.cuda, "n_train": len(tr), "n_val_select": len(va),
            "class_weights": dict(zip(classes, weights.tolist()))}
     write_json(done, res)
-    if state_path.exists():
-        state_path.unlink()
+    state_path.unlink()
     return res

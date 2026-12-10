@@ -13,15 +13,27 @@ Step 0 (data preparation and the one-epoch timing check) is implemented. Later s
 | Kermany OCT2017 | train, val_select, val_tune, test_extended, test | Mendeley Data, doi 10.17632/rscbjbr9sj.3, file ZhangLabData.zip | CC BY 4.0 |
 | OCTDL | external test | Mendeley Data, doi 10.17632/sncdhf53xc.4, files OCTDL.zip and OCTDL_labels.csv | CC BY 4.0 |
 
-On the first run the notebook downloads both records from Mendeley Data to the Colab disk, extracts them to `/content/data`, and deletes the archives. Only the Kermany OCT images are extracted; the chest X-ray images in the same archive are skipped. The extracted images are then saved once to Google Drive as uncompressed archives, `cache/kermany.tar` and `cache/octdl.tar`. Later sessions copy and extract these archives instead of downloading again. The URL, size and SHA-256 of each downloaded archive are written to `splits/source_files.json`.
+Kermany is downloaded by the notebook. The download goes to `USE_YOUR_PATH/cache/kermany.zip.part` in Google Drive and continues from where it stopped if the session ends. When it is complete, the OCT images are extracted (the chest X-ray images in the same archive are skipped), saved once to Drive as the uncompressed archive `cache/kermany.tar`, and the zip is deleted. Later sessions extract `cache/kermany.tar` and do not download again.
+
+OCTDL is supplied by the user: place `OCTDL.zip` (or its extracted folder) and `OCTDL_labels.csv` in `USE_YOUR_PATH/raw/octdl/`. The notebook copies or extracts it to the Colab disk in each session.
 
 Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is taken from the name. OCTDL patient IDs are taken from the `patient_id` column of `OCTDL_labels.csv`.
 
 ## Running
 
-Open `notebooks/00_prepare_and_time.ipynb` in Google Colab with a T4 GPU, set `BASE` to a Google Drive folder for the outputs, and run all cells. Every step writes its output to Drive and is skipped when the output already exists, so the notebook can be re-run after a disconnect. Training resumes from the last completed epoch.
+Open `notebooks/00_prepare_and_time.ipynb` in Google Colab with a T4 GPU, set `BASE` to a Google Drive folder, and run all cells. Requirements: the Colab runtime (PyTorch, torchvision) plus `requirements.txt`.
 
-Requirements: the Colab runtime (PyTorch, torchvision) plus `requirements.txt`.
+Every step can be interrupted at any point and resumed by running all cells again:
+
+| Step | What is kept in Drive | On re-run |
+| --- | --- | --- |
+| Kermany download | partial file `cache/kermany.zip.part`, then `cache/kermany.zip`, then `cache/kermany.tar` | continues the download, or skips it once the zip or tar exists |
+| Extraction to the Colab disk | marker file written only after a complete extraction | repeats an incomplete extraction |
+| Image hashing | `splits/hash_cache/<dataset>/part_*.csv`, one file per 5,000 images, written atomically | hashes only images not yet in the cache |
+| Data preparation | `splits/prepare_done.json`, written last | skipped when the split settings are unchanged |
+| Training | `last_state.pt` (model, optimiser, scheduler, scaler, epoch, batch position), saved every 10 minutes and at the end of every epoch, written atomically | continues from the saved batch with the same per-epoch image order; a finished run is skipped |
+
+The per-epoch image order depends only on the seed and the epoch, so a resumed epoch sees the remaining images in the same order. Random augmentation draws after a resume are not identical to an uninterrupted run. The number of resumes is recorded in `log.csv` and `run.json`; time measurements from resumed runs include repeated work since the last save.
 
 ## Step 0: data preparation (`scripts/prepare_data.py`)
 
@@ -60,8 +72,10 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 
 | File | Content |
 | --- | --- |
-| `splits/source_files.json` | URL, size in bytes and SHA-256 of each downloaded archive, and size of each Drive cache archive |
-| `cache/kermany.tar`, `cache/octdl.tar` | extracted images, kept so the data are downloaded only once |
+| `splits/source_files.json` | URL, size and SHA-256 of the Kermany download, size of `cache/kermany.tar`, and size and SHA-256 of every file in `raw/octdl` |
+| `cache/kermany.tar` | extracted Kermany OCT images, kept so the data are downloaded only once |
+| `splits/hash_cache/` | per-image MD5 and perceptual hash, used to resume hashing |
+| `splits/prepare_done.json` | marker written when data preparation has finished |
 | `splits/split.csv` | one row per Kermany image kept: image_id, patient_id, label, subset, fold, official_split, rel_path, md5, height, width |
 | `splits/octdl_index.csv` | one row per OCTDL image: image_id, patient_id, eye, label_octdl, label, in_label_space, near_dup_of_kermany, rel_path, md5, height, width |
 | `splits/removed.csv` | every removed image with its reason |
@@ -71,7 +85,8 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 | `splits/xai_subset.csv` | image IDs used for explanation measures |
 | `splits/octdl_unmatched.csv` | rows of `OCTDL_labels.csv` without exactly one matching image |
 | `results/<tag>/<model>/seed<k>/log.csv` | per-epoch training loss, `val_select` macro-F1, timings and learning rate |
-| `results/<tag>/<model>/seed<k>/run.json` | run specification and hash, parameter count, best epoch, wall-clock time, peak memory, software versions |
+| `results/<tag>/<model>/seed<k>/run.json` | run specification and hash, parameter count, best epoch, wall-clock time, number of resumes, peak memory, software versions |
+| `results/<tag>/<model>/seed<k>/last_state.pt` | resume state of an unfinished run; deleted when the run finishes |
 | `results/<tag>/<model>/seed<k>/best.pt` | weights of the best `val_select` epoch |
 
 A run is skipped only when its `run.json` holds the same run hash, which covers the model, seed, settings and the SHA-256 of `split.csv`; any change re-runs it.

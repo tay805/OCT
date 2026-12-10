@@ -40,3 +40,5 @@ train:
 inference:
   batch_size: 64
   amp: true
+runtime:
+  checkpoint_every_minutes: 10
