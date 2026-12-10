@@ -21,7 +21,7 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 
 ## Running
 
-Open `notebooks/00_prepare_and_time.ipynb` in Google Colab with a T4 GPU, set `BASE` to a Google Drive folder, and run all cells. Requirements: the Colab runtime (PyTorch, torchvision) plus `requirements.txt`.
+Open `notebooks/00_prepare_and_time.ipynb` in Google Colab with a T4 GPU, set `BASE` to a Google Drive folder, and run all cells. While the repository is private, the notebook clones it with a GitHub fine-grained personal access token (read-only access to repository contents) stored as the Colab secret `GITHUB_TOKEN`. Requirements: the Colab runtime (PyTorch, torchvision) plus `requirements.txt`.
 
 Every step can be interrupted at any point and resumed by running all cells again:
 
