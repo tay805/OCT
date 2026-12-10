@@ -10,23 +10,16 @@ Step 0 (data preparation and the one-epoch timing check) is implemented. Later s
 
 | Dataset | Role | Source | Licence |
 | --- | --- | --- | --- |
-| Kermany OCT2017 | train, val_select, val_tune, test_extended, test | Mendeley Data, doi 10.17632/rscbjbr9sj.3 | CC BY 4.0 |
-| OCTDL | external test | Mendeley Data, doi 10.17632/sncdhf53xc | see the data record |
+| Kermany OCT2017 | train, val_select, val_tune, test_extended, test | Mendeley Data, doi 10.17632/rscbjbr9sj.3, file ZhangLabData.zip | CC BY 4.0 |
+| OCTDL | external test | Mendeley Data, doi 10.17632/sncdhf53xc.4, files OCTDL.zip and OCTDL_labels.csv | CC BY 4.0 |
 
-Download the archives from the records above and place them in Google Drive as follows. Archives (`.zip`, `.tar.gz`, `.tar`) are extracted automatically, including nested archives; other files are copied.
-
-```
-USE_YOUR_PATH/
-  raw/
-    kermany/   Kermany OCT2017 archive
-    octdl/     OCTDL archive and OCTDL_labels.csv
-```
+The notebook downloads both records directly from Mendeley Data to the Colab disk, extracts them to `/content/data`, and deletes the archives. Only the Kermany OCT images are extracted; the chest X-ray images in the same archive are skipped. Nothing is stored in Google Drive except the outputs. The URL, size and SHA-256 of each downloaded archive are written to `splits/source_files.json`.
 
 Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is taken from the name. OCTDL patient IDs are taken from the `patient_id` column of `OCTDL_labels.csv`.
 
 ## Running
 
-Open `notebooks/00_prepare_and_time.ipynb` in Google Colab with a T4 GPU, set `BASE` to the Drive folder above, and run all cells. Every step writes its output to Drive and is skipped when the output already exists, so the notebook can be re-run after a disconnect. Training resumes from the last completed epoch.
+Open `notebooks/00_prepare_and_time.ipynb` in Google Colab with a T4 GPU, set `BASE` to a Google Drive folder for the outputs, and run all cells. Every step writes its output to Drive and is skipped when the output already exists, so the notebook can be re-run after a disconnect. Training resumes from the last completed epoch.
 
 Requirements: the Colab runtime (PyTorch, torchvision) plus `requirements.txt`.
 
@@ -67,6 +60,7 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 
 | File | Content |
 | --- | --- |
+| `splits/source_files.json` | URL, size in bytes and SHA-256 of each downloaded archive |
 | `splits/split.csv` | one row per Kermany image kept: image_id, patient_id, label, subset, fold, official_split, rel_path, md5, height, width |
 | `splits/octdl_index.csv` | one row per OCTDL image: image_id, patient_id, eye, label_octdl, label, in_label_space, near_dup_of_kermany, rel_path, md5, height, width |
 | `splits/removed.csv` | every removed image with its reason |
