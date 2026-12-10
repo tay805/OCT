@@ -21,7 +21,13 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 
 ## Running
 
-Open `notebooks/00_prepare_and_time.ipynb` in Google Colab with a T4 GPU, set `BASE` to a Google Drive folder, and run all cells. While the repository is private, the notebook clones it with a GitHub fine-grained personal access token (read-only access to repository contents) stored as the Colab secret `GITHUB_TOKEN`. Requirements: the Colab runtime (PyTorch, torchvision) plus `requirements.txt`.
+`notebooks/run.ipynb` is a fixed launcher: keep one copy in Google Drive and open it in Colab with a T4 GPU. It mounts Drive, clones or updates this repository, installs `requirements.txt`, and runs `scripts/pipeline.py`, which executes the stages listed in `configs/pipeline.yaml` in order. Code changes arrive through the repository, so the notebook itself does not need to be replaced. Set `BASE` in its first cell to the Drive folder for data and outputs (USE_YOUR_PATH). While the repository is private, the notebook authenticates with a GitHub fine-grained personal access token (read-only access to repository contents) stored as the Colab secret `GITHUB_TOKEN`.
+
+| Stage | What it does |
+| --- | --- |
+| data | downloads, verifies and caches Kermany; copies OCTDL from `raw/octdl` |
+| prepare | runs `scripts/prepare_data.py` |
+| timing | trains ResNet-50 and ViT-S/16 for one epoch with seed 0 |
 
 Every step can be interrupted at any point and resumed by running all cells again:
 

@@ -1,0 +1,4 @@
+stages:
+  - data
+  - prepare
+  - timing
