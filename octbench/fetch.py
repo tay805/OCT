@@ -10,6 +10,9 @@ from pathlib import Path
 import requests
 
 KERMANY_API = "https://data.mendeley.com/public-api/datasets/rscbjbr9sj/files?folder_id=root&version=3"
+KERMANY_RECORD = {"filename": "ZhangLabData.zip", "bytes": 8441154111,
+                  "sha256": "acbc42869440eec719361942d0ba560f132742230262f22e78bfb93eb5ea4563",
+                  "download_url": "https://data.mendeley.com/public-files/datasets/rscbjbr9sj/files/810b2ce2-11c3-4424-996e-3bef36600907/file_downloaded"}
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
 def file_record(api_url):
     r = requests.get(api_url, headers=UA, timeout=60)
@@ -33,6 +36,9 @@ def download(url, part, size):
             h["Range"] = f"bytes={have}-"
         try:
             with requests.get(url, headers=h, stream=True, timeout=120, allow_redirects=True) as r:
+                if r.status_code == 403:
+                    raise PermissionError("Mendeley Data refused the automated download (HTTP 403). Download "
+                                          "ZhangLabData.zip in a browser and place it in Drive as cache/kermany.zip")
                 if r.status_code not in (200, 206):
                     raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
                 mode = "ab" if r.status_code == 206 and have else "wb"
@@ -81,24 +87,30 @@ def fetch_data(base, local="/content/data"):
                 subprocess.run(["tar", "-xf", str(cache), "-C", str(dst.parent)], check=True)
             else:
                 cache.parent.mkdir(parents=True, exist_ok=True)
+                rec = dict(KERMANY_RECORD)
                 zpath = Path(f"{base}/cache/{name}.zip")
-                rec = file_record(url)
-                if not zpath.exists():
+                supplied = [p for p in [Path(f"{base}/cache/{rec['filename']}"), Path(f"{base}/raw/kermany/{rec['filename']}")] if p.exists()]
+                user_file = bool(supplied) and not zpath.exists()
+                if user_file:
+                    zpath = supplied[0]
+                elif not zpath.exists():
                     part = Path(f"{base}/cache/{name}.zip.part")
                     download(rec["download_url"], part, rec["bytes"])
                     part.rename(zpath)
                 digest = sha256(zpath)
                 if digest != rec["sha256"]:
-                    zpath.unlink()
-                    raise RuntimeError(f"SHA-256 mismatch for {name}: got {digest}, expected {rec['sha256']}; the file was deleted, run the notebook again")
-                info = {"api_url": url, "filename": rec["filename"], "bytes": zpath.stat().st_size, "sha256": digest,
+                    if not user_file:
+                        zpath.unlink()
+                    raise RuntimeError(f"SHA-256 mismatch for {zpath}: got {digest}, expected {rec['sha256']} from Mendeley Data")
+                info = {"record": "doi 10.17632/rscbjbr9sj.3", "filename": rec["filename"], "bytes": zpath.stat().st_size, "sha256": digest,
                         "sha256_matches_mendeley": True}
                 extract(zpath, dst, KEEP[name])
                 (dst / ".extracted").write_text(json.dumps(info))
                 tmp = cache.with_suffix(".tar.tmp")
                 subprocess.run(["tar", "-cf", str(tmp), "-C", str(dst.parent), name], check=True)
                 tmp.rename(cache)
-                zpath.unlink()
+                if not user_file:
+                    zpath.unlink()
         provenance[name] = json.loads((dst / ".extracted").read_text())
         provenance[name]["cache_bytes"] = cache.stat().st_size if cache.exists() else None
     octdl_dst = Path(f"{local}/octdl")
