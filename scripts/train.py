@@ -12,7 +12,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
     ap.add_argument("--split", required=True)
-    ap.add_argument("--data_root", required=True)
+    ap.add_argument("--cache_dir", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--models", nargs="+", default=None)
     ap.add_argument("--seeds", nargs="+", type=int, default=None)
@@ -22,7 +22,7 @@ def main():
     cfg = load_config(a.config)
     for m in a.models or list(cfg["models"]):
         for s in a.seeds if a.seeds is not None else cfg["seeds"]:
-            run_training(cfg, m, s, a.split, a.data_root, a.out, a.max_epochs, a.tag)
+            run_training(cfg, m, s, a.split, a.cache_dir, a.out, a.max_epochs, a.tag)
 
 
 if __name__ == "__main__":

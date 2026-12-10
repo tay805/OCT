@@ -20,6 +20,8 @@ models:
   vit_small: vit_small_patch16_224.augreg_in1k
 seeds: [0, 1, 2]
 train:
+  cache_size: 256
+  augment_on: gpu
   image_size: 224
   rrc_scale: [0.8, 1.0]
   rrc_ratio: [0.9, 1.1]

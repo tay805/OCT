@@ -27,7 +27,8 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 | --- | --- |
 | data | downloads, verifies and caches Kermany; copies OCTDL from `raw/octdl` |
 | prepare | runs `scripts/prepare_data.py` |
-| timing | trains ResNet-50 and ViT-S/16 for one epoch with seed 0 |
+| cache | resizes every image in `split.csv` once to 256 x 256 (grayscale, bilinear) into a local array, `/content/cache/kermany/images.u8`, rebuilt in each session in resumable blocks of 2,000 images |
+| timing | trains ResNet-50 and ViT-S/16 for one epoch with seed 0 on the cache (tag `timing_cache`) |
 
 Every step can be interrupted at any point and resumed by running all cells again:
 
@@ -53,7 +54,7 @@ The per-epoch image order depends only on the seed and the epoch, so a resumed e
 8. Index OCTDL, map DME to DME and NO to NORMAL, flag the other classes as outside the label space, and flag OCTDL images that are near-duplicates of a Kermany image.
 9. Draw the explanation subset: up to 100 images per class from `test`, seed 2026.
 
-## Step 0: timing check (`scripts/train.py --tag timing`)
+## Step 0: timing check (`scripts/train.py --tag timing_cache`)
 
 Trains ResNet-50 and ViT-S/16 for one epoch with seed 0 and the benchmark settings, to estimate the cost of the full benchmark.
 
@@ -63,8 +64,9 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 
 | Setting | Value |
 | --- | --- |
-| Input | grayscale replicated to 3 channels, 224 x 224, ImageNet normalisation |
-| Augmentation | random resized crop (scale 0.8 to 1.0, ratio 0.9 to 1.1), horizontal flip p = 0.5, rotation within 10 degrees |
+| Input | grayscale image resized once to 256 x 256 (bilinear) and cached; replicated to 3 channels, 224 x 224, ImageNet normalisation |
+| Augmentation (on the GPU, per image) | random resized crop of the 256 x 256 image to 224 x 224 (scale 0.8 to 1.0, ratio 0.9 to 1.1), horizontal flip p = 0.5, rotation within 10 degrees |
+| Evaluation preprocessing | 256 x 256 cached image resized to 224 x 224 (bilinear, antialiased), no test-time augmentation |
 | Objective | cross-entropy with inverse-frequency class weights from `train` |
 | Optimiser | AdamW, lr 1e-4, weight decay 0.05 |
 | Schedule | 1 epoch linear warm-up, cosine decay to 0 |

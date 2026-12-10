@@ -8,9 +8,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from octbench.common import load_config
+from octbench.cache import build_cache
 from octbench.fetch import fetch_data
 
 LOCAL = os.environ.get("OCT_LOCAL_DATA", "/content/data")
+CACHE = os.environ.get("OCT_LOCAL_CACHE", "/content/cache")
 
 
 def run(cmd):
@@ -30,16 +32,22 @@ def stage_prepare(base):
     print(open(base + "/splits/counts.json").read())
 
 
+def stage_cache(base):
+    cfg = load_config(ROOT / "configs" / "benchmark.yaml")
+    build_cache(base + "/splits/split.csv", LOCAL + "/kermany", CACHE + "/kermany", cfg["train"]["cache_size"],
+                os.cpu_count())
+
+
 def stage_timing(base):
     run(["nvidia-smi"])
     run([sys.executable, str(ROOT / "scripts" / "train.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
-         "--split", base + "/splits/split.csv", "--data_root", LOCAL + "/kermany", "--out", base + "/results",
-         "--models", "resnet50", "vit_small", "--seeds", "0", "--max_epochs", "1", "--tag", "timing"])
+         "--split", base + "/splits/split.csv", "--cache_dir", CACHE + "/kermany", "--out", base + "/results",
+         "--models", "resnet50", "vit_small", "--seeds", "0", "--max_epochs", "1", "--tag", "timing_cache"])
     for m in ["resnet50", "vit_small"]:
-        print(open(f"{base}/results/timing/{m}/seed0/run.json").read())
+        print(open(f"{base}/results/timing_cache/{m}/seed0/run.json").read())
 
 
-STAGES = {"data": stage_data, "prepare": stage_prepare, "timing": stage_timing}
+STAGES = {"data": stage_data, "prepare": stage_prepare, "cache": stage_cache, "timing": stage_timing}
 
 
 def main():

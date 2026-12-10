@@ -6,45 +6,49 @@ import numpy as np
 import pandas as pd
 import timm
 import torch
-from PIL import Image
 from sklearn.metrics import f1_score
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
+from torchvision.transforms import functional as TF
 
+from octbench.cache import open_cache
 from octbench.common import file_sha256, obj_sha256, read_json, seed_everything, write_json
 
 
-class OCTDataset(Dataset):
-    def __init__(self, root, df, classes, tf):
-        self.paths = [str(Path(root) / p) for p in df["rel_path"]]
-        self.labels = [classes.index(c) for c in df["label"]]
-        self.tf = tf
+class CachedDataset(Dataset):
+    def __init__(self, images, rows, labels):
+        self.images = images
+        self.rows = np.asarray(rows)
+        self.labels = np.asarray(labels)
 
     def __len__(self):
-        return len(self.paths)
+        return len(self.rows)
 
     def __getitem__(self, i):
-        with Image.open(self.paths[i]) as im:
-            x = self.tf(im.convert("L").convert("RGB"))
-        return x, self.labels[i]
+        return torch.from_numpy(np.array(self.images[self.rows[i]]))[None], int(self.labels[i])
 
 
-def build_transforms(t, train):
-    norm = transforms.Normalize(t["mean"], t["std"])
+def gpu_transform(x, t, train):
+    x = x.float().div_(255.0)
+    size = [t["image_size"], t["image_size"]]
     if train:
-        return transforms.Compose([
-            transforms.RandomResizedCrop(t["image_size"], scale=tuple(t["rrc_scale"]), ratio=tuple(t["rrc_ratio"]),
-                                         interpolation=transforms.InterpolationMode.BILINEAR),
-            transforms.RandomHorizontalFlip(t["hflip_p"]),
-            transforms.RandomRotation(t["rotation_deg"], interpolation=transforms.InterpolationMode.BILINEAR),
-            transforms.ToTensor(),
-            norm,
-        ])
-    return transforms.Compose([
-        transforms.Resize((t["image_size"], t["image_size"]), interpolation=transforms.InterpolationMode.BILINEAR),
-        transforms.ToTensor(),
-        norm,
-    ])
+        out = []
+        for img in x:
+            i, j, h, w = transforms.RandomResizedCrop.get_params(img, list(t["rrc_scale"]), list(t["rrc_ratio"]))
+            img = TF.resized_crop(img, i, j, h, w, size, interpolation=transforms.InterpolationMode.BILINEAR,
+                                  antialias=True)
+            if torch.rand(1).item() < t["hflip_p"]:
+                img = TF.hflip(img)
+            angle = float(torch.empty(1).uniform_(-t["rotation_deg"], t["rotation_deg"]).item())
+            img = TF.rotate(img, angle, interpolation=transforms.InterpolationMode.BILINEAR)
+            out.append(img)
+        x = torch.stack(out)
+    else:
+        x = TF.resize(x, size, interpolation=transforms.InterpolationMode.BILINEAR, antialias=True)
+    x = x.expand(-1, 3, -1, -1)
+    mean = torch.tensor(t["mean"], device=x.device).view(1, 3, 1, 1)
+    std = torch.tensor(t["std"], device=x.device).view(1, 3, 1, 1)
+    return (x - mean) / std
 
 
 def build_model(timm_name, n_classes, pretrained=True):
@@ -61,12 +65,12 @@ def lr_lambda_factory(warmup_steps, total_steps):
 
 
 @torch.no_grad()
-def predict(model, loader, device, amp):
+def predict(model, loader, device, amp, t):
     model.eval()
     probs = []
     labels = []
     for x, y in loader:
-        x = x.to(device, non_blocking=True)
+        x = gpu_transform(x.to(device, non_blocking=True), t, False)
         with torch.autocast("cuda", dtype=torch.float16, enabled=amp and device.type == "cuda"):
             logits = model(x)
         probs.append(torch.softmax(logits.float(), dim=1).cpu().numpy())
@@ -87,7 +91,7 @@ def epoch_order(n, seed, epoch):
     return torch.randperm(n, generator=gen).tolist()
 
 
-def run_training(cfg, model_key, seed, split_csv, data_root, out_dir, max_epochs=None, tag="benchmark"):
+def run_training(cfg, model_key, seed, split_csv, cache_dir, out_dir, max_epochs=None, tag="benchmark"):
     t = cfg["train"]
     classes = cfg["classes"]
     ckpt_minutes = cfg.get("runtime", {}).get("checkpoint_every_minutes", 10)
@@ -106,10 +110,14 @@ def run_training(cfg, model_key, seed, split_csv, data_root, out_dir, max_epochs
     torch.backends.cudnn.benchmark = t["cudnn_benchmark"]
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     df = pd.read_csv(split_csv)
-    tr = df[df["subset"] == "train"].reset_index(drop=True)
-    va = df[df["subset"] == "val_select"].reset_index(drop=True)
-    train_ds = OCTDataset(data_root, tr, classes, build_transforms(t, True))
-    vl = DataLoader(OCTDataset(data_root, va, classes, build_transforms(t, False)),
+    images = open_cache(cache_dir)
+    if len(images) != len(df):
+        raise RuntimeError("image cache does not match split.csv")
+    tr = df[df["subset"] == "train"]
+    va = df[df["subset"] == "val_select"]
+    cls_idx = {c: i for i, c in enumerate(classes)}
+    train_ds = CachedDataset(images, tr.index.values, tr["label"].map(cls_idx).values)
+    vl = DataLoader(CachedDataset(images, va.index.values, va["label"].map(cls_idx).values),
                     batch_size=cfg["inference"]["batch_size"], shuffle=False, num_workers=t["num_workers"],
                     pin_memory=True)
     bs = t["batch_size"]
@@ -161,6 +169,7 @@ def run_training(cfg, model_key, seed, split_csv, data_root, out_dir, max_epochs
             last_ckpt = seg_start
             for x, y in tl:
                 x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+                x = gpu_transform(x, t, True)
                 opt.zero_grad(set_to_none=True)
                 with torch.autocast("cuda", dtype=torch.float16, enabled=t["amp"] and device.type == "cuda"):
                     loss = crit(model(x), y)
@@ -188,7 +197,7 @@ def run_training(cfg, model_key, seed, split_csv, data_root, out_dir, max_epochs
             st["elapsed"] += now - seg_start
             save_state()
         t1 = time.time()
-        p, yv = predict(model, vl, device, cfg["inference"]["amp"])
+        p, yv = predict(model, vl, device, cfg["inference"]["amp"], t)
         val_time = time.time() - t1
         st["elapsed"] += val_time
         f1 = float(f1_score(yv, p.argmax(1), average="macro", labels=list(range(len(classes))), zero_division=0))
