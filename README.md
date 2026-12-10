@@ -13,7 +13,7 @@ Step 0 (data preparation and the one-epoch timing check) is implemented. Later s
 | Kermany OCT2017 | train, val_select, val_tune, test_extended, test | Mendeley Data, doi 10.17632/rscbjbr9sj.3, file ZhangLabData.zip | CC BY 4.0 |
 | OCTDL | external test | Mendeley Data, doi 10.17632/sncdhf53xc.4, files OCTDL.zip and OCTDL_labels.csv | CC BY 4.0 |
 
-Kermany is downloaded by the notebook. The download goes to `USE_YOUR_PATH/cache/kermany.zip.part` in Google Drive and continues from where it stopped if the session ends. When it is complete, the OCT images are extracted (the chest X-ray images in the same archive are skipped), saved once to Drive as the uncompressed archive `cache/kermany.tar`, and the zip is deleted. Later sessions extract `cache/kermany.tar` and do not download again.
+Kermany is downloaded by the notebook. The file address, size and SHA-256 are read from the Mendeley Data public API for version 3. The download goes to `USE_YOUR_PATH/cache/kermany.zip.part` in Google Drive and continues from where it stopped if the session ends. The finished file is checked against the SHA-256 published by Mendeley Data and deleted if it does not match. When it is complete, the OCT images are extracted (the chest X-ray images in the same archive are skipped), saved once to Drive as the uncompressed archive `cache/kermany.tar`, and the zip is deleted. Later sessions extract `cache/kermany.tar` and do not download again.
 
 OCTDL is supplied by the user: place `OCTDL.zip` (or its extracted folder) and `OCTDL_labels.csv` in `USE_YOUR_PATH/raw/octdl/`. The notebook copies or extracts it to the Colab disk in each session.
 
@@ -72,7 +72,7 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 
 | File | Content |
 | --- | --- |
-| `splits/source_files.json` | URL, size and SHA-256 of the Kermany download, size of `cache/kermany.tar`, and size and SHA-256 of every file in `raw/octdl` |
+| `splits/source_files.json` | API address, file name, size and SHA-256 of the Kermany download with the result of the check against Mendeley Data, size of `cache/kermany.tar`, and size and SHA-256 of every file in `raw/octdl` |
 | `cache/kermany.tar` | extracted Kermany OCT images, kept so the data are downloaded only once |
 | `splits/hash_cache/` | per-image MD5 and perceptual hash, used to resume hashing |
 | `splits/prepare_done.json` | marker written when data preparation has finished |
