@@ -32,6 +32,11 @@ def stage_prepare(base):
     print(open(base + "/splits/counts.json").read())
 
 
+def stage_inspect(base):
+    run([sys.executable, str(ROOT / "scripts" / "inspect_neardup.py"), "--splits", base + "/splits",
+         "--kermany_root", LOCAL + "/kermany"])
+
+
 def stage_cache(base):
     cfg = load_config(ROOT / "configs" / "benchmark.yaml")
     build_cache(base + "/splits/split.csv", LOCAL + "/kermany", CACHE + "/kermany", cfg["train"]["cache_size"],
@@ -47,7 +52,7 @@ def stage_timing(base):
         print(open(f"{base}/results/timing_cache/{m}/seed0/run.json").read())
 
 
-STAGES = {"data": stage_data, "prepare": stage_prepare, "cache": stage_cache, "timing": stage_timing}
+STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache, "timing": stage_timing}
 
 
 def main():

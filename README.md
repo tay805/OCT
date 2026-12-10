@@ -27,6 +27,7 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 | --- | --- |
 | data | downloads, verifies and caches Kermany; copies OCTDL from `raw/octdl` |
 | prepare | runs `scripts/prepare_data.py` |
+| inspect | runs `scripts/inspect_neardup.py`: summarises the cross-subset near-duplicate pairs by Hamming distance and label, and draws 15 random pairs with distance 0 to 1 and 15 with distance 3 to 4 (seed 2026) side by side |
 | cache | resizes every image in `split.csv` once to 256 x 256 (grayscale, bilinear) into a local array, `/content/cache/kermany/images.u8`, rebuilt in each session in resumable blocks of 2,000 images |
 | timing | trains ResNet-50 and ViT-S/16 for one epoch with seed 0 on the cache (tag `timing_cache`) |
 
@@ -90,6 +91,8 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 | `splits/near_duplicate_pairs.csv` | cross-subset near-duplicate pairs, Hamming distance and the removed image |
 | `splits/leakage_report.json` | counts from every check above |
 | `splits/counts.json` | images and patients per subset and class, with the SHA-256 of `split.csv` and of the config |
+| `splits/neardup_summary.json` | near-duplicate pairs by Hamming distance, by label pair and by subset pair, with the fraction of pairs that share a label |
+| `splits/neardup_pairs.png`, `splits/neardup_sample.csv` | the drawn pairs and their IDs |
 | `splits/xai_subset.csv` | image IDs used for explanation measures |
 | `splits/octdl_unmatched.csv` | rows of `OCTDL_labels.csv` without exactly one matching image |
 | `results/<tag>/<model>/seed<k>/log.csv` | per-epoch training loss, `val_select` macro-F1, timings and learning rate |

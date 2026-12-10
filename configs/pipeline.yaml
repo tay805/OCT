@@ -1,5 +1,6 @@
 stages:
   - data
   - prepare
+  - inspect
   - cache
   - timing
