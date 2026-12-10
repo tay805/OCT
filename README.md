@@ -30,6 +30,7 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 | inspect | runs `scripts/inspect_neardup.py`: summarises the candidate pairs by Hamming distance, SSIM and label, and draws the 15 confirmed pairs with the lowest SSIM and the 15 rejected pairs with the highest SSIM side by side |
 | cache | resizes every image in `split.csv` once to 256 x 256 (grayscale, bilinear) into a local array, `/content/cache/kermany/images.u8`, rebuilt in each session in resumable blocks of 2,000 images |
 | timing | trains ResNet-50 and ViT-S/16 for one epoch with seed 0 on the cache (tag `timing_cache`) |
+| train | trains the five classifiers in `configs/benchmark.yaml` on `train` with early stopping on `val_select` (tag `benchmark`), seed 0 for all models first, then seed 1, then seed 2; finished runs are skipped |
 
 Every step can be interrupted at any point and resumed by running all cells again:
 

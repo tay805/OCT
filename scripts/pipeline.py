@@ -52,7 +52,17 @@ def stage_timing(base):
         print(open(f"{base}/results/timing_cache/{m}/seed0/run.json").read())
 
 
-STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache, "timing": stage_timing}
+def stage_train(base):
+    cfg = load_config(ROOT / "configs" / "benchmark.yaml")
+    run(["nvidia-smi"])
+    for seed in cfg["seeds"]:
+        run([sys.executable, str(ROOT / "scripts" / "train.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
+             "--split", base + "/splits/split.csv", "--cache_dir", CACHE + "/kermany", "--out", base + "/results",
+             "--seeds", str(seed), "--tag", "benchmark"])
+
+
+STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache,
+          "timing": stage_timing, "train": stage_train}
 
 
 def main():

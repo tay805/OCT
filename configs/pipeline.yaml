@@ -1,5 +1,5 @@
 stages:
   - data
   - prepare
-  - inspect
   - cache
+  - train
