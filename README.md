@@ -48,11 +48,12 @@ The per-epoch image order depends only on the seed and the epoch, so a resumed e
 1. Index all Kermany images whose names match the pattern above; files that do not match are counted and listed.
 2. Hash every image: MD5 of the decoded grayscale pixels and a 64-bit perceptual hash.
 3. Remove a file that was indexed twice (same name and same pixels).
-4. Remove from the training folder every image of a patient who also appears in the official test folder.
-5. Split the official training folder by patient with `StratifiedGroupKFold` (10 folds, seed 2026), stratified on each patient's most frequent label. Folds 0 to 6 form `train`, fold 7 `val_select`, fold 8 `val_tune`, fold 9 `test_extended`. The official test folder is `test`.
-6. Find candidate image pairs in different subsets whose perceptual hashes differ by at most 4 bits. Confirm a candidate as a near-duplicate only if the structural similarity index (SSIM) of the two grayscale images resized to 256 x 256 is at least 0.95, and remove the image of a confirmed pair that is in the lower-priority subset (priority: train < val_select < val_tune < test_extended < test). SSIM values are cached in `splits/ssim_cache/` so the step resumes after an interruption.
+4. Find candidate pairs of images from different patients whose perceptual hashes differ by at most 4 bits. Confirm a candidate as a near-duplicate only if the structural similarity index (SSIM) of the two grayscale images resized to 256 x 256 is at least 0.95. SSIM values are cached in `splits/ssim_cache/` so the step resumes after an interruption.
+5. Link patient IDs into split groups: two patient IDs join the same group when they share a pixel-identical image (same MD5) or a confirmed near-duplicate pair, and links are followed transitively. The group size distribution and the largest group are reported.
+6. Remove from the training folder every image of a group that contains an image of the official test folder. Images of the same patient ID and images of linked patient IDs are counted separately.
+7. Split the official training folder by group with `StratifiedGroupKFold` (10 folds, seed 2026), stratified on each group's most frequent label. Folds 0 to 6 form `train`, fold 7 `val_select`, fold 8 `val_tune`, fold 9 `test_extended`. The official test folder is `test`.
    When the split settings change, the previous split files are copied to `splits/archive/<first 12 characters of the old settings hash>/` before they are replaced.
-7. Check that no patient is in more than one subset; the script stops otherwise.
+   Check that no group, no patient and no confirmed near-duplicate pair is in more than one subset; the script stops otherwise.
 8. Index OCTDL, map DME to DME and NO to NORMAL, flag the other classes as outside the label space, and flag OCTDL images that are confirmed near-duplicates of a Kermany image (same two-step rule).
 9. Draw the explanation subset: up to 100 images per class from `test`, seed 2026.
 
@@ -86,10 +87,10 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 | `cache/kermany.tar` | extracted Kermany OCT images, kept so the data are downloaded only once |
 | `splits/hash_cache/` | per-image MD5 and perceptual hash, used to resume hashing |
 | `splits/prepare_done.json` | marker written when data preparation has finished |
-| `splits/split.csv` | one row per Kermany image kept: image_id, patient_id, label, subset, fold, official_split, rel_path, md5, height, width |
+| `splits/split.csv` | one row per Kermany image kept: image_id, patient_id, group_id, label, subset, fold, official_split, rel_path, md5, height, width |
 | `splits/octdl_index.csv` | one row per OCTDL image: image_id, patient_id, eye, label_octdl, label, in_label_space, near_dup_of_kermany, rel_path, md5, height, width |
 | `splits/removed.csv` | every removed image with its reason |
-| `splits/near_duplicate_pairs.csv` | cross-subset candidate pairs with Hamming distance, SSIM, whether the pair is confirmed, and the removed image |
+| `splits/near_duplicate_pairs.csv` | candidate pairs of images from different patients with their patient IDs, final subsets (`removed` if the image was dropped), Hamming distance, SSIM and whether the pair is confirmed |
 | `splits/archive/` | split files from earlier split settings, kept for before/after comparison |
 | `splits/leakage_report.json` | counts from every check above |
 | `splits/counts.json` | images and patients per subset and class, with the SHA-256 of `split.csv` and of the config |

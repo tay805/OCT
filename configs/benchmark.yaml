@@ -7,6 +7,7 @@ split:
     val_select: [7]
     val_tune: [8]
     test_extended: [9]
+  group_by: patients_linked_by_duplicate_images
   phash_max_hamming: 4
   ssim_size: 256
   ssim_min: 0.95
