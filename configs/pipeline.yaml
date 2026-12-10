@@ -3,4 +3,3 @@ stages:
   - prepare
   - inspect
   - cache
-  - timing

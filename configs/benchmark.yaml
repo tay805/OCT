@@ -8,6 +8,8 @@ split:
     val_tune: [8]
     test_extended: [9]
   phash_max_hamming: 4
+  ssim_size: 256
+  ssim_min: 0.95
   subset_priority: [train, val_select, val_tune, test_extended, test]
 xai_subset:
   per_class: 100

@@ -1,4 +1,5 @@
 import argparse
+import shutil
 import sys
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from octbench.common import file_sha256, load_config, obj_sha256, read_json, write_json
-from octbench.data import cached_hashes, index_kermany, index_octdl, near_duplicate_pairs
+from octbench.data import cached_hashes, cached_ssim, index_kermany, index_octdl, near_duplicate_pairs
 
 
 def patient_majority_label(df):
@@ -36,9 +37,20 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     done_path = out / "prepare_done.json"
     split_cfg_sha = obj_sha256({x: cfg[x] for x in ["seed_split", "classes", "split", "xai_subset"]})
-    if done_path.exists() and read_json(done_path).get("split_config_sha256") == split_cfg_sha:
-        print("skip", out)
-        return
+    if done_path.exists():
+        old_sha = read_json(done_path).get("split_config_sha256")
+        if old_sha == split_cfg_sha:
+            print("skip", out)
+            return
+        archive = out / "archive" / str(old_sha)[:12]
+        archive.mkdir(parents=True, exist_ok=True)
+        for name in ["split.csv", "octdl_index.csv", "removed.csv", "near_duplicate_pairs.csv", "leakage_report.json",
+                     "counts.json", "xai_subset.csv", "octdl_unmatched.csv", "prepare_done.json",
+                     "neardup_summary.json", "neardup_pairs.png", "neardup_sample.csv"]:
+            if (out / name).exists():
+                shutil.copy2(out / name, archive / name)
+        done_path.unlink()
+        print("archived previous split to", archive)
     report = {}
     removed = []
 
@@ -103,14 +115,20 @@ def main():
     sub = k["subset"].values
     pr = np.array([prio[x] for x in sub])
     ii, jj, dd = pairs[:, 0], pairs[:, 1], pairs[:, 2]
+    paths = k["path"].values
+    ssim = cached_ssim(list(zip(paths[ii], paths[jj])), out / "ssim_cache" / "kermany",
+                       cfg["split"]["ssim_size"], a.workers)
+    confirmed = ssim >= cfg["split"]["ssim_min"]
     loser = np.where(pr[ii] < pr[jj], ii, jj)
     ids = k["image_id"].values
     pd.DataFrame({"image_a": ids[ii], "subset_a": sub[ii], "image_b": ids[jj], "subset_b": sub[jj],
-                  "hamming": dd, "removed": ids[loser]}).to_csv(out / "near_duplicate_pairs.csv", index=False)
-    drop = np.unique(loser)
+                  "hamming": dd, "ssim": ssim, "confirmed": confirmed,
+                  "removed": np.where(confirmed, ids[loser], "")}).to_csv(out / "near_duplicate_pairs.csv", index=False)
+    report["near_duplicate_pairs_cross_subset_confirmed"] = int(confirmed.sum())
+    drop = np.unique(loser[confirmed])
     for i in drop:
         removed.append({"image_id": k.at[i, "image_id"], "path": k.at[i, "path"],
-                        "reason": "near-duplicate of an image in a higher-priority subset"})
+                        "reason": "confirmed near-duplicate of an image in a higher-priority subset"})
     report["near_duplicate_images_removed"] = int(len(drop))
     k = k.drop(index=drop).reset_index(drop=True)
 
@@ -131,8 +149,12 @@ def main():
                                      np.ones(len(k)), cfg["split"]["phash_max_hamming"])
     o["near_dup_of_kermany"] = False
     if len(xpairs):
-        o.loc[np.unique(xpairs[:, 0]), "near_dup_of_kermany"] = True
-    report["octdl_images_near_duplicate_of_kermany"] = int(o["near_dup_of_kermany"].sum())
+        xs = cached_ssim(list(zip(o["path"].values[xpairs[:, 0]], k["path"].values[xpairs[:, 1]])),
+                         out / "ssim_cache" / "octdl", cfg["split"]["ssim_size"], a.workers)
+        hit = xpairs[xs >= cfg["split"]["ssim_min"], 0]
+        o.loc[np.unique(hit), "near_dup_of_kermany"] = True
+    report["octdl_kermany_hash_candidates"] = int(len(np.unique(xpairs[:, 0]))) if len(xpairs) else 0
+    report["octdl_images_confirmed_near_duplicate_of_kermany"] = int(o["near_dup_of_kermany"].sum())
     report["octdl_exact_duplicate_of_kermany"] = int(o["md5"].isin(set(k["md5"])).sum())
 
     rng = np.random.default_rng(cfg["xai_subset"]["seed"])

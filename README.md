@@ -27,7 +27,7 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 | --- | --- |
 | data | downloads, verifies and caches Kermany; copies OCTDL from `raw/octdl` |
 | prepare | runs `scripts/prepare_data.py` |
-| inspect | runs `scripts/inspect_neardup.py`: summarises the cross-subset near-duplicate pairs by Hamming distance and label, and draws 15 random pairs with distance 0 to 1 and 15 with distance 3 to 4 (seed 2026) side by side |
+| inspect | runs `scripts/inspect_neardup.py`: summarises the candidate pairs by Hamming distance, SSIM and label, and draws the 15 confirmed pairs with the lowest SSIM and the 15 rejected pairs with the highest SSIM side by side |
 | cache | resizes every image in `split.csv` once to 256 x 256 (grayscale, bilinear) into a local array, `/content/cache/kermany/images.u8`, rebuilt in each session in resumable blocks of 2,000 images |
 | timing | trains ResNet-50 and ViT-S/16 for one epoch with seed 0 on the cache (tag `timing_cache`) |
 
@@ -50,9 +50,10 @@ The per-epoch image order depends only on the seed and the epoch, so a resumed e
 3. Remove a file that was indexed twice (same name and same pixels).
 4. Remove from the training folder every image of a patient who also appears in the official test folder.
 5. Split the official training folder by patient with `StratifiedGroupKFold` (10 folds, seed 2026), stratified on each patient's most frequent label. Folds 0 to 6 form `train`, fold 7 `val_select`, fold 8 `val_tune`, fold 9 `test_extended`. The official test folder is `test`.
-6. Find image pairs in different subsets whose perceptual hashes differ by at most 4 bits, and remove the image in the lower-priority subset (priority: train < val_select < val_tune < test_extended < test).
+6. Find candidate image pairs in different subsets whose perceptual hashes differ by at most 4 bits. Confirm a candidate as a near-duplicate only if the structural similarity index (SSIM) of the two grayscale images resized to 256 x 256 is at least 0.95, and remove the image of a confirmed pair that is in the lower-priority subset (priority: train < val_select < val_tune < test_extended < test). SSIM values are cached in `splits/ssim_cache/` so the step resumes after an interruption.
+   When the split settings change, the previous split files are copied to `splits/archive/<first 12 characters of the old settings hash>/` before they are replaced.
 7. Check that no patient is in more than one subset; the script stops otherwise.
-8. Index OCTDL, map DME to DME and NO to NORMAL, flag the other classes as outside the label space, and flag OCTDL images that are near-duplicates of a Kermany image.
+8. Index OCTDL, map DME to DME and NO to NORMAL, flag the other classes as outside the label space, and flag OCTDL images that are confirmed near-duplicates of a Kermany image (same two-step rule).
 9. Draw the explanation subset: up to 100 images per class from `test`, seed 2026.
 
 ## Step 0: timing check (`scripts/train.py --tag timing_cache`)
@@ -88,7 +89,8 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 | `splits/split.csv` | one row per Kermany image kept: image_id, patient_id, label, subset, fold, official_split, rel_path, md5, height, width |
 | `splits/octdl_index.csv` | one row per OCTDL image: image_id, patient_id, eye, label_octdl, label, in_label_space, near_dup_of_kermany, rel_path, md5, height, width |
 | `splits/removed.csv` | every removed image with its reason |
-| `splits/near_duplicate_pairs.csv` | cross-subset near-duplicate pairs, Hamming distance and the removed image |
+| `splits/near_duplicate_pairs.csv` | cross-subset candidate pairs with Hamming distance, SSIM, whether the pair is confirmed, and the removed image |
+| `splits/archive/` | split files from earlier split settings, kept for before/after comparison |
 | `splits/leakage_report.json` | counts from every check above |
 | `splits/counts.json` | images and patients per subset and class, with the SHA-256 of `split.csv` and of the config |
 | `splits/neardup_summary.json` | near-duplicate pairs by Hamming distance, by label pair and by subset pair, with the fraction of pairs that share a label |

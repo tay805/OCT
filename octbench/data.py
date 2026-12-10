@@ -155,3 +155,36 @@ def cached_hashes(paths, cache_dir, workers=4, chunk=5000):
     md5 = [done[p][0] for p in paths]
     ph = np.array([done[p][1] for p in paths], dtype=np.uint64)
     return md5, ph, [done[p][2] for p in paths], [done[p][3] for p in paths]
+
+
+def _ssim_one(args):
+    from skimage.metrics import structural_similarity
+    pa, pb, size = args
+    imgs = []
+    for p in (pa, pb):
+        with Image.open(p) as im:
+            imgs.append(np.asarray(im.convert("L").resize((size, size), Image.BILINEAR), dtype=np.float64))
+    return float(structural_similarity(imgs[0], imgs[1], data_range=255.0))
+
+
+def cached_ssim(path_pairs, cache_dir, size, workers=4, chunk=2000):
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    done = {}
+    for f in sorted(cache_dir.glob("part_*.csv")):
+        for r in pd.read_csv(f).itertuples():
+            done[(r.path_a, r.path_b)] = float(r.ssim)
+    todo = [p for p in dict.fromkeys(path_pairs) if p not in done]
+    n_parts = len(list(cache_dir.glob("part_*.csv")))
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        for s in range(0, len(todo), chunk):
+            part = todo[s:s + chunk]
+            vals = list(ex.map(_ssim_one, [(a, b, size) for a, b in part], chunksize=32))
+            rows = pd.DataFrame({"path_a": [a for a, _ in part], "path_b": [b for _, b in part], "ssim": vals})
+            tmp = cache_dir / ("part_%05d.csv.tmp" % n_parts)
+            rows.to_csv(tmp, index=False)
+            os.replace(tmp, cache_dir / ("part_%05d.csv" % n_parts))
+            n_parts += 1
+            done.update({(a, b): v for (a, b), v in zip(part, vals)})
+            print("ssim", min(s + chunk, len(todo)), "of", len(todo), flush=True)
+    return np.array([done[p] for p in path_pairs], dtype=np.float64)
