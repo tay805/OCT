@@ -1,11 +1,14 @@
 stages:
   - data
   - prepare
+  - inspect
   - cache
   - train
   - predict
   - metrics
   - explain
   - compute
+  - analysis
   - fusion
   - robustness
+  - release

@@ -9,6 +9,8 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from octbench.common import file_sha256, obj_sha256
+
 
 def tile(path, size):
     with Image.open(path) as im:
@@ -25,6 +27,15 @@ def main():
     a = ap.parse_args()
     sp = Path(a.splits)
     pairs = pd.read_csv(sp / "near_duplicate_pairs.csv")
+    key = obj_sha256({"pairs": file_sha256(sp / "near_duplicate_pairs.csv"), "split": file_sha256(sp / "split.csv"),
+                      "per_group": a.per_group, "seed": a.seed, "size": a.size})
+    old = sp / "neardup_summary.json"
+    if old.exists() and (sp / "neardup_pairs.png").exists():
+        prev = json.loads(old.read_text())
+        same_counts = prev.get("pairs") == len(pairs) and prev.get("pairs_confirmed") == int(pairs["confirmed"].sum())
+        if prev.get("input_sha256") == key or ("input_sha256" not in prev and same_counts):
+            print("skip", old)
+            return
     split = pd.read_csv(sp / "split.csv")
     removed = pd.read_csv(sp / "removed.csv")
     info = {r.image_id: (str(Path(a.kermany_root) / r.rel_path), r.label, r.patient_id) for r in split.itertuples()}
@@ -49,6 +60,7 @@ def main():
                                      pd.cut(pairs["ssim"], np.arange(-1, 1.0001, 0.05), labels=np.arange(-1, 1, 0.05)).value_counts().sort_index().items() if n},
         "label_pairs_confirmed": {f"{x}|{y}": int(n) for (x, y), n in pairs[pairs["confirmed"]].groupby(["label_a", "label_b"]).size().items()},
         "subset_pairs_confirmed": {f"{x}|{y}": int(n) for (x, y), n in pairs[pairs["confirmed"]].groupby(["subset_a", "subset_b"]).size().items()},
+        "input_sha256": key,
         "sample_seed": a.seed,
         "sample_rule": f"{a.per_group} confirmed pairs (lowest SSIM first, to show the boundary) and {a.per_group} rejected pairs (highest SSIM first)",
     }

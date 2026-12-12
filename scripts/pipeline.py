@@ -80,15 +80,6 @@ def stage_cache(base):
                 os.cpu_count())
 
 
-def stage_timing(base):
-    run(["nvidia-smi"])
-    run([sys.executable, str(ROOT / "scripts" / "train.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
-         "--split", base + "/splits/split.csv", "--cache_dir", CACHE + "/kermany", "--out", base + "/results",
-         "--models", "resnet50", "vit_small", "--seeds", "0", "--max_epochs", "1", "--tag", "timing_cache"])
-    for m in ["resnet50", "vit_small"]:
-        print(open(f"{base}/results/timing_cache/{m}/seed0/run.json").read())
-
-
 def stage_train(base):
     cfg = load_config(ROOT / "configs" / "benchmark.yaml")
     run(["nvidia-smi"])
@@ -114,6 +105,15 @@ def stage_predict(base):
 def stage_metrics(base):
     run([sys.executable, str(ROOT / "scripts" / "metrics.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
          "--splits", base + "/splits", "--results", base + "/results"])
+
+
+def stage_analysis(base):
+    run([sys.executable, str(ROOT / "scripts" / "gap_analysis.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
+         "--splits", base + "/splits", "--results", base + "/results"])
+
+
+def stage_release(base):
+    run([sys.executable, str(ROOT / "scripts" / "release.py"), "--base", base])
 
 
 def stage_fusion(base):
@@ -154,9 +154,9 @@ def stage_compute(base):
 
 
 STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache,
-          "timing": stage_timing, "train": stage_train,
-          "predict": stage_predict, "metrics": stage_metrics,
-          "explain": stage_explain, "compute": stage_compute, "fusion": stage_fusion, "robustness": stage_robustness}
+          "train": stage_train, "predict": stage_predict, "metrics": stage_metrics, "explain": stage_explain,
+          "compute": stage_compute, "analysis": stage_analysis, "fusion": stage_fusion, "robustness": stage_robustness,
+          "release": stage_release}
 
 
 def main():

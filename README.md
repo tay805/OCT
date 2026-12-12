@@ -1,10 +1,30 @@
 # OCT
 
-Controlled benchmark of image classifiers and explanation methods for choroidal neovascularization (CNV), diabetic macular edema (DME), drusen and normal optical coherence tomography (OCT) B-scans.
+Code for a controlled benchmark of image classifiers and explanation methods for choroidal neovascularization (CNV), diabetic macular edema (DME), drusen and normal optical coherence tomography (OCT) B-scans, and for a fusion method that targets DME scans called CNV on an external dataset.
 
-## Status
+## What the study does
 
-Step 0 (data preparation and the one-epoch timing check) is implemented. Later steps are added once the timing result has been reviewed.
+1. Splits Kermany OCT2017 by groups of linked patient IDs, with checks for exact and near-duplicate images across subsets.
+2. Trains five ImageNet-pretrained classifiers (ResNet-50, DenseNet-121, EfficientNet-B0, ConvNeXt-T, ViT-S/16) with identical settings and three seeds each.
+3. Evaluates them on the official Kermany test set and on OCTDL as an external test set, with paired tests and Holm correction.
+4. Evaluates Grad-CAM, Grad-CAM++, Integrated Gradients and attention rollout by deletion and insertion curves, a model-randomisation check and a noise-stability check.
+5. Measures inference time and memory.
+6. Describes the OCTDL DME scans that the models miss.
+7. Fits two fusion rules on Kermany val_tune only and tests them once on Kermany test and OCTDL. M2 (disagreement-triggered DME rescue) with the blur check is the proposed method; M1 (stacking) is reported as a comparator.
+8. Tests the method per seed, without each model, across its threshold, per patient and under image corruptions, and explains the rescued scans.
+
+## Repository layout
+
+| Path | Content |
+| --- | --- |
+| `notebooks/run.ipynb` | Colab launcher |
+| `scripts/pipeline.py` | runs the stages in `configs/pipeline.yaml` |
+| `scripts/*.py` | one script per stage or step, described below |
+| `octbench/` | shared code: data indexing and hashing, image cache, training, prediction, metrics, explanations, fusion and corruptions |
+| `configs/benchmark.yaml` | every setting of every stage |
+| `configs/pipeline.yaml` | the list of stages |
+
+Some keys in `configs/benchmark.yaml` (`split.group_by`, `split.subset_priority`, `train.augment_on`, `xai.ig_baseline`, `blur_gate.measure`) describe fixed choices rather than switch them. They are part of the settings hashes that decide whether outputs are up to date, so they are kept.
 
 ## Data
 
@@ -21,7 +41,7 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 
 ## Running
 
-`notebooks/run.ipynb` is a fixed launcher: keep one copy in Google Drive and open it in Colab with a T4 GPU. It mounts Drive, clones or updates this repository, installs `requirements.txt`, and runs `scripts/pipeline.py`, which executes the stages listed in `configs/pipeline.yaml` in order. Code changes arrive through the repository, so the notebook itself does not need to be replaced. Set `BASE` in its first cell to the Drive folder for data and outputs (USE_YOUR_PATH). While the repository is private, the notebook authenticates with a GitHub fine-grained personal access token (read-only access to repository contents) stored as the Colab secret `GITHUB_TOKEN`.
+`notebooks/run.ipynb` is a fixed launcher: keep one copy in Google Drive and open it in Colab with a T4 GPU. It mounts Drive, clones or updates this repository, installs `requirements.txt`, and runs `scripts/pipeline.py`, which executes the stages listed in `configs/pipeline.yaml` in order. Code changes arrive through the repository, so the notebook itself does not need to be replaced. Set `BASE` in its first cell to the Drive folder for data and outputs (USE_YOUR_PATH). If the repository is private, store a GitHub fine-grained personal access token with read-only access to its contents as the Colab secret `GITHUB_TOKEN`; without the secret the notebook clones without authentication.
 
 | Stage | What it does |
 | --- | --- |
@@ -29,28 +49,17 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 | prepare | runs `scripts/prepare_data.py` |
 | inspect | runs `scripts/inspect_neardup.py`: summarises the candidate pairs by Hamming distance, SSIM and label, and draws the 15 confirmed pairs with the lowest SSIM and the 15 rejected pairs with the highest SSIM side by side |
 | cache | resizes every image in `split.csv` once to 256 x 256 (grayscale, bilinear) into a local array, `/content/cache/kermany/images.u8`, rebuilt in each session in resumable blocks of 2,000 images |
-| timing | trains ResNet-50 and ViT-S/16 for one epoch with seed 0 on the cache (tag `timing_cache`) |
 | train | trains the five classifiers in `configs/benchmark.yaml` on `train` with early stopping on `val_select` (tag `benchmark`), seed 0 for all models first, then seed 1, then seed 2; finished runs are skipped |
 | predict | caches OCTDL images the same way as Kermany, checks each `best.pt` against the hash in its `run.json`, and writes per-image softmax outputs for `val_select`, `val_tune`, `test_extended`, `test` and OCTDL; finished files are skipped |
 | metrics | computes the metrics of each run and of the seed-averaged softmax on the official test set and on OCTDL images inside the label space, the pairwise model comparisons and the OCTDL out-of-label-space predictions (`scripts/metrics.py`) |
-
 | explain | for seed 0 of each model, computes Grad-CAM, Grad-CAM++, Integrated Gradients (black baseline, 50 steps) and, for ViT-S/16, attention rollout on the explanation subset, with deletion and insertion AUC, the model-randomisation and noise-stability Spearman correlations and the time per map; then compares explainers within each model and models for Grad-CAM (`scripts/explain.py`, `scripts/xai_stats.py`) |
-
 | compute | times inference of each model's seed-0 checkpoint on the official test images at batch 64 with fp16: 10 warm-up batches, then 50 timed batches with CUDA synchronised, forward pass and softmax timed separately from preprocessing; records peak inference memory, GPU, driver, CUDA, PyTorch and timm versions, and collects parameters, training time and peak training memory from `run.json` and seconds per explanation map (`scripts/compute.py`) |
+| analysis | describes the OCTDL DME scans the benchmark models miss: misses per run, scans missed or found by all models, the any-model upper bound, the ensemble's misses and what they are called, clustering by patient, and image size of found and missed scans (`scripts/gap_analysis.py`) |
 | fusion | fits two fixed fusion rules on the seed-averaged softmax of the five models using Kermany val_tune only, then applies them once to the official test set and OCTDL, and compares them with the mean-softmax ensemble, ResNet-50 and ConvNeXt-T (`scripts/fusion.py`) |
 | robustness | for all 15 runs, predicts the official test set and OCTDL under Gaussian noise, Gaussian blur, contrast reduction and width down-then-up resampling at three severities each (`scripts/corrupt_predict.py`); explains every OCTDL DME scan with Grad-CAM for DME from the seed-0 checkpoint of the model with the highest DME probability and measures the share of the map inside an approximate retina band (`scripts/rescue_explain.py`); then evaluates M2 with a blur check (`scripts/blur_gate.py`) and analyses M2 per seed, leaving one model out, across tau, per patient and under each corruption (`scripts/robustness.py`) |
+| release | records the Python, package, CUDA and GPU versions and writes `results/results_manifest.csv` with the size and SHA-256 of every split and result file except checkpoints, maps and caches (`scripts/release.py`) |
 
-Explanation details: maps are computed for the predicted class on the 224 x 224 evaluation input. Grad-CAM and Grad-CAM++ use the layers in `xai.target_layers` (for ViT-S/16 the patch tokens entering the last block, without the class token). Deletion and insertion replace 2% of the pixels per step with a Gaussian-blurred copy (sigma 10 px), in order of attribution, and integrate the predicted-class probability over 51 points with the trapezoid rule. The randomisation check compares each map with the map from the same architecture with all weights randomly initialised (seed 2026); comparisons use the absolute Spearman correlation, so values closer to 0 are better. The stability check adds Gaussian noise of SD 0.01 in normalised units (seed 2026 plus the chunk start). Maps are saved at 56 x 56 for figures. Comparisons use the Wilcoxon signed-rank test, a 95% bootstrap interval of the mean difference over 10,000 resamples of split groups, the matched-pairs rank-biserial correlation, and Holm correction within each model and measure.
-
-Fusion details: M1 is an L2 multinomial logistic regression on 25 features per image (the log of each model's seed-averaged probabilities, the standard deviation of each class probability across models, and the entropy of the mean probabilities), standardised with val_tune statistics; C is chosen from `fusion.m1_c_grid` by 5-fold StratifiedGroupKFold on `group_id` (seed 2026) for macro-F1, ties going to the smaller C, then refitted on all of val_tune. M2 starts from the mean-softmax ensemble and changes a CNV prediction to DME when at least one model predicts DME and the largest single-model DME probability is at least tau; tau is the smallest value from 0.30 to 0.95 in steps of 0.05 at which the share of val_tune CNV images called DME is at most 0.5 percentage points above the ensemble's share. OCTDL is not used for fitting or choosing anything. Endpoints: OCTDL DME sensitivity (primary); OCTDL NORMAL called DME, Kermany test CNV called DME and Kermany test macro-F1 (safety); OCTDL macro-F1 and Kermany test DME sensitivity (secondary). Rates are compared with the exact McNemar test and macro-F1 with the paired bootstrap, both with 95% intervals over 10,000 resamples of groups (Kermany) or patients (OCTDL), and Holm correction within each endpoint and dataset across the six method-comparator pairs. A difference is called significant only when the Holm p-value is below 0.05 and the interval excludes 0. ConvNeXt-T is a post hoc comparator, because it was identified as the best model on OCTDL.
-
-Robustness details: M2 keeps tau = 0.55 from the fusion stage, except in the leave-one-model-out analysis, where tau is refitted on val_tune with the same rule for each set of four models. Corruptions are applied to the cached 256 x 256 image scaled to 0 to 1 before the evaluation resize: noise SD 0.02, 0.05 and 0.1 (seed 2026 plus the batch start); blur sigma 1, 2 and 3 px; contrast factors 0.8, 0.6 and 0.4 around the image mean; width resampled to 75%, 50% and 35% and back. Patient-level results count a DME patient as found if any scan, or more than half of the scans, is called DME. The retina band is the region between the first and last pixel above Otsu's threshold in each column of the image blurred with sigma 3 px; it is approximate and is shown in the figures. Comparisons of M2 with a reference use the exact McNemar test on DME scans (or patients) with a 95% bootstrap interval over patients, and Holm correction within each table.
-
-Blur check (added after the robustness results showed that M2 calls many CNV images DME under blur, so it is a post hoc analysis): the sharpness of an image is the variance of the 3 x 3 Laplacian of the cached 256 x 256 image scaled to 0 to 1, after any corruption. The threshold is the 1st percentile of sharpness on Kermany val_tune. Below it, M2 falls back to the mean-softmax ensemble. The check is compared with the ensemble, M2 and ConvNeXt-T on OCTDL DME sensitivity and on Kermany test CNV called DME, without and with each corruption, using exact McNemar tests, 95% bootstrap intervals over patients or groups, and Holm correction within each dataset and reference.
-
-When every training run and prediction file exists, the data and cache stages are skipped, so later stages run without restoring the images.
-
-Metric details: macro-F1 and balanced accuracy average over the classes present in the evaluated set (on OCTDL: DME and NORMAL), and predictions into absent classes are counted. Sensitivity and AUROC of an absent class are left empty. ECE uses 15 equal-width confidence bins. Pairwise comparisons use the seed-averaged softmax: Wilcoxon signed-rank on per-image Brier scores (zero differences dropped and counted) and on per-group mean Brier scores, exact McNemar on per-image correctness, and a paired bootstrap of the macro-F1 difference. All bootstraps draw 10,000 resamples of split groups (Kermany) or patients (OCTDL) with seed 2026; a bootstrap p-value of 0 means below 1/10,000. Holm correction is applied over the 10 model pairs within each test and dataset. A pair is called better only if the Holm-adjusted p-value is below 0.05 and the 95% interval excludes 0.
+When every training run, prediction, explanation, compute and robustness output exists, the data and cache stages are skipped, so later stages run without restoring the images. Training all 15 runs took 20.8 hours on one T4 (`results/compute/benchmark/training_per_run.csv`); the other stages were not timed as a whole.
 
 Every step can be interrupted at any point and resumed by running all cells again:
 
@@ -64,7 +73,7 @@ Every step can be interrupted at any point and resumed by running all cells agai
 
 The per-epoch image order depends only on the seed and the epoch, so a resumed epoch sees the remaining images in the same order. Random augmentation draws after a resume are not identical to an uninterrupted run. The number of resumes is recorded in `log.csv` and `run.json`; time measurements from resumed runs include repeated work since the last save.
 
-## Step 0: data preparation (`scripts/prepare_data.py`)
+## Data preparation (`scripts/prepare_data.py`)
 
 1. Index all Kermany images whose names match the pattern above; files that do not match are counted and listed.
 2. Hash every image: MD5 of the decoded grayscale pixels and a 64-bit perceptual hash.
@@ -78,11 +87,7 @@ The per-epoch image order depends only on the seed and the epoch, so a resumed e
 8. Index OCTDL, map DME to DME and NO to NORMAL, flag the other classes as outside the label space, and flag OCTDL images that are confirmed near-duplicates of a Kermany image (same two-step rule).
 9. Draw the explanation subset: up to 100 images per class from `test`, seed 2026.
 
-## Step 0: timing check (`scripts/train.py --tag timing_cache`)
-
-Trains ResNet-50 and ViT-S/16 for one epoch with seed 0 and the benchmark settings, to estimate the cost of the full benchmark.
-
-## Settings
+## Training settings
 
 All training and inference settings are in `configs/benchmark.yaml` and are identical for every model. Defaults of PyTorch and timm not listed there are unchanged.
 
@@ -99,6 +104,26 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 | Precision | automatic mixed precision, fp16 |
 | Seeds | 0, 1, 2 |
 | Models (timm 1.0.32) | resnet50.a1_in1k, densenet121.tv_in1k, efficientnet_b0.ra_in1k, convnext_tiny.fb_in1k, vit_small_patch16_224.augreg_in1k |
+
+## Metrics and statistics
+
+Metric details: macro-F1 and balanced accuracy average over the classes present in the evaluated set (on OCTDL: DME and NORMAL), and predictions into absent classes are counted. Sensitivity and AUROC of an absent class are left empty. ECE uses 15 equal-width confidence bins. Pairwise comparisons use the seed-averaged softmax: Wilcoxon signed-rank on per-image Brier scores (zero differences dropped and counted) and on per-group mean Brier scores, exact McNemar on per-image correctness, and a paired bootstrap of the macro-F1 difference. All bootstraps draw 10,000 resamples of split groups (Kermany) or patients (OCTDL) with seed 2026; a bootstrap p-value of 0 means below 1/10,000. Holm correction is applied over the 10 model pairs within each test and dataset. A pair is called better only if the Holm-adjusted p-value is below 0.05 and the 95% interval excludes 0.
+
+## Explanations
+
+maps are computed for the predicted class on the 224 x 224 evaluation input. Grad-CAM and Grad-CAM++ use the layers in `xai.target_layers` (for ViT-S/16 the patch tokens entering the last block, without the class token). Deletion and insertion replace 2% of the pixels per step with a Gaussian-blurred copy (sigma 10 px), in order of attribution, and integrate the predicted-class probability over 51 points with the trapezoid rule. The randomisation check compares each map with the map from the same architecture with all weights randomly initialised (seed 2026); comparisons use the absolute Spearman correlation, so values closer to 0 are better. The stability check adds Gaussian noise of SD 0.01 in normalised units (seed 2026 plus the chunk start). Maps are saved at 56 x 56 for figures. Comparisons use the Wilcoxon signed-rank test, a 95% bootstrap interval of the mean difference over 10,000 resamples of split groups, the matched-pairs rank-biserial correlation, and Holm correction within each model and measure.
+
+## Fusion
+
+M1 is an L2 multinomial logistic regression on 25 features per image (the log of each model's seed-averaged probabilities, the standard deviation of each class probability across models, and the entropy of the mean probabilities), standardised with val_tune statistics; C is chosen from `fusion.m1_c_grid` by 5-fold StratifiedGroupKFold on `group_id` (seed 2026) for macro-F1, ties going to the smaller C, then refitted on all of val_tune. M2 starts from the mean-softmax ensemble and changes a CNV prediction to DME when at least one model predicts DME and the largest single-model DME probability is at least tau; tau is the smallest value from 0.30 to 0.95 in steps of 0.05 at which the share of val_tune CNV images called DME is at most 0.5 percentage points above the ensemble's share. OCTDL is not used for fitting or choosing anything. Endpoints: OCTDL DME sensitivity (primary); OCTDL NORMAL called DME, Kermany test CNV called DME and Kermany test macro-F1 (safety); OCTDL macro-F1 and Kermany test DME sensitivity (secondary). Rates are compared with the exact McNemar test and macro-F1 with the paired bootstrap, both with 95% intervals over 10,000 resamples of groups (Kermany) or patients (OCTDL), and Holm correction within each endpoint and dataset across the six method-comparator pairs. A difference is called significant only when the Holm p-value is below 0.05 and the interval excludes 0. ConvNeXt-T is a post hoc comparator, because it was identified as the best model on OCTDL.
+
+The proposed method is M2 with the blur check described below.
+
+## Robustness
+
+M2 keeps tau = 0.55 from the fusion stage, except in the leave-one-model-out analysis, where tau is refitted on val_tune with the same rule for each set of four models. Corruptions are applied to the cached 256 x 256 image scaled to 0 to 1 before the evaluation resize: noise SD 0.02, 0.05 and 0.1 (seed 2026 plus the batch start); blur sigma 1, 2 and 3 px; contrast factors 0.8, 0.6 and 0.4 around the image mean; width resampled to 75%, 50% and 35% and back. Patient-level results count a DME patient as found if any scan, or more than half of the scans, is called DME. The retina band is the region between the first and last pixel above Otsu's threshold in each column of the image blurred with sigma 3 px; it is approximate and is shown in the figures. Comparisons of M2 with a reference use the exact McNemar test on DME scans (or patients) with a 95% bootstrap interval over patients, and Holm correction within each table.
+
+Blur check (added after the robustness results showed that M2 calls many CNV images DME under blur, so it is a post hoc analysis): the sharpness of an image is the variance of the 3 x 3 Laplacian of the cached 256 x 256 image scaled to 0 to 1, after any corruption. The threshold is the 1st percentile of sharpness on Kermany val_tune. Below it, M2 falls back to the mean-softmax ensemble. The check is compared with the ensemble, M2 and ConvNeXt-T on OCTDL DME sensitivity and on Kermany test CNV called DME, without and with each corruption, using exact McNemar tests, 95% bootstrap intervals over patients or groups, and Holm correction within each dataset and reference.
 
 ## Output files
 
@@ -154,5 +179,16 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 | `results/robustness/<tag>/blur_gate/gate_endpoints.csv`, `gate_tests.csv` | DME calls per true class for the checked M2, M2, the ensemble and ConvNeXt-T, and the paired tests |
 | `results/metrics/<tag>/octdl_out_of_label_space.csv` | predicted-class counts for OCTDL classes outside the label space |
 | `results/predictions/<tag>/<model>/seed<k>/meta.json` | checkpoint, split and OCTDL index hashes the predictions came from, and the sets finished |
+| `results/analysis/<tag>/octdl_dme_gap.json` | output of the analysis stage |
+| `results/environment.json` | Python, package, CUDA and GPU versions of the last run |
+| `results/results_manifest.csv` | path, size and SHA-256 of every split and result file except checkpoints, maps and caches |
 
 A run is skipped only when its `run.json` holds the same run hash, which covers the model, seed, settings and the SHA-256 of `split.csv`; any change re-runs it.
+
+## Checking a reproduction
+
+`results/results_manifest.csv` lists the SHA-256 of every split and result file of the reported run. After a full run, `scripts/release.py` writes the same file for the new run, so the two can be compared file by file. Training on a GPU is not bit-for-bit deterministic, so files downstream of training may differ in the last digits; the split files do not depend on the GPU.
+
+## Licence
+
+Code: MIT, see `LICENSE`. Data: CC BY 4.0, as given by the two Mendeley Data records above; the data are not included in this repository.
