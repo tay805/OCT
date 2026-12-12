@@ -61,8 +61,19 @@ def stage_train(base):
              "--seeds", str(seed), "--tag", "benchmark"])
 
 
+def stage_predict(base):
+    cfg = load_config(ROOT / "configs" / "benchmark.yaml")
+    build_cache(base + "/splits/octdl_index.csv", LOCAL + "/octdl", CACHE + "/octdl", cfg["train"]["cache_size"],
+                os.cpu_count())
+    run([sys.executable, str(ROOT / "scripts" / "predict.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
+         "--split", base + "/splits/split.csv", "--kermany_cache", CACHE + "/kermany",
+         "--octdl_index", base + "/splits/octdl_index.csv", "--octdl_cache", CACHE + "/octdl",
+         "--results", base + "/results"])
+
+
 STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache,
-          "timing": stage_timing, "train": stage_train}
+          "timing": stage_timing, "train": stage_train,
+          "predict": stage_predict}
 
 
 def main():

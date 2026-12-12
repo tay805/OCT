@@ -31,6 +31,7 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 | cache | resizes every image in `split.csv` once to 256 x 256 (grayscale, bilinear) into a local array, `/content/cache/kermany/images.u8`, rebuilt in each session in resumable blocks of 2,000 images |
 | timing | trains ResNet-50 and ViT-S/16 for one epoch with seed 0 on the cache (tag `timing_cache`) |
 | train | trains the five classifiers in `configs/benchmark.yaml` on `train` with early stopping on `val_select` (tag `benchmark`), seed 0 for all models first, then seed 1, then seed 2; finished runs are skipped |
+| predict | caches OCTDL images the same way as Kermany, checks each `best.pt` against the hash in its `run.json`, and writes per-image softmax outputs for `val_select`, `val_tune`, `test_extended`, `test` and OCTDL; finished files are skipped |
 
 Every step can be interrupted at any point and resumed by running all cells again:
 
@@ -103,5 +104,7 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 | `results/<tag>/<model>/seed<k>/run.json` | run specification and hash, parameter count, best epoch, wall-clock time, number of resumes, peak memory, software versions |
 | `results/<tag>/<model>/seed<k>/last_state.pt` | resume state of an unfinished run; deleted when the run finishes |
 | `results/<tag>/<model>/seed<k>/best.pt` | weights of the best `val_select` epoch |
+| `results/predictions/<tag>/<model>/seed<k>/<set>.csv` | image_id, label_index (-1 for OCTDL classes outside the label space), softmax probability per class, pred_index; `<set>` is `kermany_<subset>` or `octdl` |
+| `results/predictions/<tag>/<model>/seed<k>/meta.json` | checkpoint, split and OCTDL index hashes the predictions came from, and the sets finished |
 
 A run is skipped only when its `run.json` holds the same run hash, which covers the model, seed, settings and the SHA-256 of `split.csv`; any change re-runs it.

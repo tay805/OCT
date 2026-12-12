@@ -3,3 +3,4 @@ stages:
   - prepare
   - cache
   - train
+  - predict
