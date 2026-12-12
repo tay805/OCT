@@ -11,8 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from octbench.common import load_config
 from octbench.metrics import holm, rank_biserial, safe_wilcoxon
 
-MEASURES = ["deletion_auc", "insertion_auc", "randomisation_spearman", "stability_spearman"]
-LOWER_BETTER = {"deletion_auc": True, "insertion_auc": False, "randomisation_spearman": True,
+MEASURES = ["deletion_auc", "insertion_auc", "randomisation_abs_spearman", "stability_spearman"]
+LOWER_BETTER = {"deletion_auc": True, "insertion_auc": False, "randomisation_abs_spearman": True,
                 "stability_spearman": False}
 
 
@@ -47,7 +47,8 @@ def main():
             frames.append(d)
     allm = pd.concat(frames)
     allm["correct"] = allm["label_index"] == allm["pred_index"]
-    summ = allm.groupby(["model", "seed", "explainer"])[MEASURES + ["seconds"]].agg(["mean", "median", "std"])
+    allm["randomisation_abs_spearman"] = allm["randomisation_spearman"].abs()
+    summ = allm.groupby(["model", "seed", "explainer"])[MEASURES + ["randomisation_spearman", "seconds"]].agg(["mean", "median", "std"])
     summ.columns = [f"{c}_{k}" for c, k in summ.columns]
     summ.reset_index().to_csv(out / "xai_summary.csv", index=False)
     rng = np.random.default_rng(st["bootstrap_seed"])
