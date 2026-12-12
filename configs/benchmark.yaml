@@ -53,3 +53,21 @@ stats:
   alpha: 0.05
   ece_bins: 15
   datasets: [kermany_test, octdl]
+xai:
+  seeds: [0]
+  explainers: [gradcam, gradcampp, ig, rollout]
+  rollout_models: [vit_small]
+  target_layers:
+    resnet50: layer4
+    densenet121: features
+    efficientnet_b0: bn2
+    convnext_tiny: stages.3
+    vit_small: blocks.11.norm1
+  ig_steps: 50
+  ig_baseline: black
+  curve_fraction_per_step: 0.02
+  blur_sigma_px: 10
+  noise_sd: 0.01
+  random_init_seed: 2026
+  noise_seed: 2026
+  chunk: 50

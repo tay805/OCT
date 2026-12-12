@@ -34,6 +34,10 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 | predict | caches OCTDL images the same way as Kermany, checks each `best.pt` against the hash in its `run.json`, and writes per-image softmax outputs for `val_select`, `val_tune`, `test_extended`, `test` and OCTDL; finished files are skipped |
 | metrics | computes the metrics of each run and of the seed-averaged softmax on the official test set and on OCTDL images inside the label space, the pairwise model comparisons and the OCTDL out-of-label-space predictions (`scripts/metrics.py`) |
 
+| explain | for seed 0 of each model, computes Grad-CAM, Grad-CAM++, Integrated Gradients (black baseline, 50 steps) and, for ViT-S/16, attention rollout on the explanation subset, with deletion and insertion AUC, the model-randomisation and noise-stability Spearman correlations and the time per map; then compares explainers within each model and models for Grad-CAM (`scripts/explain.py`, `scripts/xai_stats.py`) |
+
+Explanation details: maps are computed for the predicted class on the 224 x 224 evaluation input. Grad-CAM and Grad-CAM++ use the layers in `xai.target_layers` (for ViT-S/16 the patch tokens entering the last block, without the class token). Deletion and insertion replace 2% of the pixels per step with a Gaussian-blurred copy (sigma 10 px), in order of attribution, and integrate the predicted-class probability over 51 points with the trapezoid rule. The randomisation check compares each map with the map from the same architecture with all weights randomly initialised (seed 2026). The stability check adds Gaussian noise of SD 0.01 in normalised units (seed 2026 plus the chunk start). Maps are saved at 56 x 56 for figures. Comparisons use the Wilcoxon signed-rank test, a 95% bootstrap interval of the mean difference over 10,000 resamples of split groups, the matched-pairs rank-biserial correlation, and Holm correction within each model and measure.
+
 When every training run and prediction file exists, the data and cache stages are skipped, so later stages run without restoring the images.
 
 Metric details: macro-F1 and balanced accuracy average over the classes present in the evaluated set (on OCTDL: DME and NORMAL), and predictions into absent classes are counted. Sensitivity and AUROC of an absent class are left empty. ECE uses 15 equal-width confidence bins. Pairwise comparisons use the seed-averaged softmax: Wilcoxon signed-rank on per-image Brier scores (zero differences dropped and counted) and on per-group mean Brier scores, exact McNemar on per-image correctness, and a paired bootstrap of the macro-F1 difference. All bootstraps draw 10,000 resamples of split groups (Kermany) or patients (OCTDL) with seed 2026; a bootstrap p-value of 0 means below 1/10,000. Holm correction is applied over the 10 model pairs within each test and dataset. A pair is called better only if the Holm-adjusted p-value is below 0.05 and the 95% interval excludes 0.
@@ -113,6 +117,10 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 | `results/metrics/<tag>/per_run.csv` | all metrics per model, seed and dataset, plus a `mean_softmax` row per model |
 | `results/metrics/<tag>/summary_mean_sd.csv` | mean and SD over seeds of every metric |
 | `results/metrics/<tag>/pairwise.csv` | differences, intervals, raw and Holm-adjusted p-values, effect sizes and verdicts for every model pair |
+| `results/xai/<tag>/<model>/seed<k>/measures.csv` | per image and explainer: label, prediction, deletion and insertion AUC, randomisation and stability Spearman, seconds per map |
+| `results/xai/<tag>/<model>/seed<k>/maps_<explainer>_<start>.npz` | maps at 56 x 56 (float16) with image IDs |
+| `results/metrics/<tag>/xai_summary.csv` | mean, median and SD of each explanation measure per model and explainer |
+| `results/metrics/<tag>/xai_pairwise.csv` | explainer and model comparisons with intervals, raw and Holm-adjusted p-values, effect sizes and verdicts |
 | `results/metrics/<tag>/octdl_out_of_label_space.csv` | predicted-class counts for OCTDL classes outside the label space |
 | `results/predictions/<tag>/<model>/seed<k>/meta.json` | checkpoint, split and OCTDL index hashes the predictions came from, and the sets finished |
 

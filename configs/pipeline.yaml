@@ -5,3 +5,4 @@ stages:
   - train
   - predict
   - metrics
+  - explain

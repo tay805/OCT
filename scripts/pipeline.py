@@ -32,6 +32,10 @@ def images_needed(base):
                 return True
             if len(read_json(meta).get("done", [])) < 5:
                 return True
+    for m in cfg["models"]:
+        for s in cfg["xai"]["seeds"]:
+            if not os.path.exists(f"{base}/results/xai/benchmark/{m}/seed{s}/measures.csv"):
+                return True
     return False
 
 
@@ -100,9 +104,18 @@ def stage_metrics(base):
          "--splits", base + "/splits", "--results", base + "/results"])
 
 
+def stage_explain(base):
+    if images_needed(base):
+        run([sys.executable, str(ROOT / "scripts" / "explain.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
+             "--splits", base + "/splits", "--kermany_cache", CACHE + "/kermany", "--results", base + "/results"])
+    run([sys.executable, str(ROOT / "scripts" / "xai_stats.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
+         "--splits", base + "/splits", "--results", base + "/results"])
+
+
 STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache,
           "timing": stage_timing, "train": stage_train,
-          "predict": stage_predict, "metrics": stage_metrics}
+          "predict": stage_predict, "metrics": stage_metrics,
+          "explain": stage_explain}
 
 
 def main():
