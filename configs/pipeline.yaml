@@ -6,3 +6,4 @@ stages:
   - predict
   - metrics
   - explain
+  - compute

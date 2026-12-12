@@ -36,6 +36,8 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 
 | explain | for seed 0 of each model, computes Grad-CAM, Grad-CAM++, Integrated Gradients (black baseline, 50 steps) and, for ViT-S/16, attention rollout on the explanation subset, with deletion and insertion AUC, the model-randomisation and noise-stability Spearman correlations and the time per map; then compares explainers within each model and models for Grad-CAM (`scripts/explain.py`, `scripts/xai_stats.py`) |
 
+| compute | times inference of each model's seed-0 checkpoint on the official test images at batch 64 with fp16: 10 warm-up batches, then 50 timed batches with CUDA synchronised, forward pass and softmax timed separately from preprocessing; records peak inference memory, GPU, driver, CUDA, PyTorch and timm versions, and collects parameters, training time and peak training memory from `run.json` and seconds per explanation map (`scripts/compute.py`) |
+
 Explanation details: maps are computed for the predicted class on the 224 x 224 evaluation input. Grad-CAM and Grad-CAM++ use the layers in `xai.target_layers` (for ViT-S/16 the patch tokens entering the last block, without the class token). Deletion and insertion replace 2% of the pixels per step with a Gaussian-blurred copy (sigma 10 px), in order of attribution, and integrate the predicted-class probability over 51 points with the trapezoid rule. The randomisation check compares each map with the map from the same architecture with all weights randomly initialised (seed 2026); comparisons use the absolute Spearman correlation, so values closer to 0 are better. The stability check adds Gaussian noise of SD 0.01 in normalised units (seed 2026 plus the chunk start). Maps are saved at 56 x 56 for figures. Comparisons use the Wilcoxon signed-rank test, a 95% bootstrap interval of the mean difference over 10,000 resamples of split groups, the matched-pairs rank-biserial correlation, and Holm correction within each model and measure.
 
 When every training run and prediction file exists, the data and cache stages are skipped, so later stages run without restoring the images.
@@ -121,6 +123,9 @@ All training and inference settings are in `configs/benchmark.yaml` and are iden
 | `results/xai/<tag>/<model>/seed<k>/maps_<explainer>_<start>.npz` | maps at 56 x 56 (float16) with image IDs |
 | `results/metrics/<tag>/xai_summary.csv` | mean, median and SD of each explanation measure per model and explainer |
 | `results/metrics/<tag>/xai_pairwise.csv` | explainer and model comparisons with intervals, raw and Holm-adjusted p-values, effect sizes and verdicts |
+| `results/compute/<tag>/compute_summary.csv` | per model: parameters, training hours (mean and SD over seeds), epochs, peak training memory, inference and preprocessing ms per image, peak inference memory, software versions |
+| `results/compute/<tag>/training_per_run.csv` | training time, epochs, peak memory and resumes of every run |
+| `results/compute/<tag>/explain_seconds.csv` | mean seconds per explanation map per model and explainer |
 | `results/metrics/<tag>/octdl_out_of_label_space.csv` | predicted-class counts for OCTDL classes outside the label space |
 | `results/predictions/<tag>/<model>/seed<k>/meta.json` | checkpoint, split and OCTDL index hashes the predictions came from, and the sets finished |
 

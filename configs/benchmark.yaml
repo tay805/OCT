@@ -71,3 +71,7 @@ xai:
   random_init_seed: 2026
   noise_seed: 2026
   chunk: 50
+compute:
+  seed: 0
+  warmup_batches: 10
+  timed_batches: 50

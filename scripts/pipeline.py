@@ -36,6 +36,8 @@ def images_needed(base):
         for s in cfg["xai"]["seeds"]:
             if not os.path.exists(f"{base}/results/xai/benchmark/{m}/seed{s}/measures.csv"):
                 return True
+    if not os.path.exists(f"{base}/results/compute/benchmark/compute_summary.csv"):
+        return True
     return False
 
 
@@ -112,10 +114,15 @@ def stage_explain(base):
          "--splits", base + "/splits", "--results", base + "/results"])
 
 
+def stage_compute(base):
+    run([sys.executable, str(ROOT / "scripts" / "compute.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
+         "--splits", base + "/splits", "--kermany_cache", CACHE + "/kermany", "--results", base + "/results"])
+
+
 STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache,
           "timing": stage_timing, "train": stage_train,
           "predict": stage_predict, "metrics": stage_metrics,
-          "explain": stage_explain}
+          "explain": stage_explain, "compute": stage_compute}
 
 
 def main():
