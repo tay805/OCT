@@ -98,3 +98,6 @@ robustness:
   rescue_seed: 0
   retina_blur_sigma_px: 3
   rescue_figure_max: 24
+blur_gate:
+  measure: variance_of_laplacian_on_cache_image_0_to_1
+  threshold_percentile_val_tune: 1

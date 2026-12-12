@@ -46,6 +46,8 @@ def images_needed(base):
                 return True
     if not os.path.exists(f"{base}/results/robustness/benchmark/rescue/rescue_meta.json"):
         return True
+    if not os.path.exists(f"{base}/results/robustness/benchmark/blur_gate/gate_meta.json"):
+        return True
     return False
 
 
@@ -131,6 +133,9 @@ def stage_robustness(base):
              "--results", base + "/results"])
         run([sys.executable, str(ROOT / "scripts" / "rescue_explain.py"), "--config", cfg_path,
              "--splits", base + "/splits", "--octdl_cache", CACHE + "/octdl", "--results", base + "/results"])
+        run([sys.executable, str(ROOT / "scripts" / "blur_gate.py"), "--config", cfg_path,
+             "--splits", base + "/splits", "--kermany_cache", CACHE + "/kermany", "--octdl_cache", CACHE + "/octdl",
+             "--results", base + "/results"])
     run([sys.executable, str(ROOT / "scripts" / "robustness.py"), "--config", cfg_path,
          "--splits", base + "/splits", "--results", base + "/results"])
 
