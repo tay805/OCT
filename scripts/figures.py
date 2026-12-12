@@ -82,48 +82,63 @@ def figure_corruptions(cfg, gate_endpoints, out):
     corr = cfg["robustness"]["corruptions"]
     df = gate_endpoints.copy()
     clean = df[df["corruption"] == "none"]
-    fig, axes = plt.subplots(2, 4, figsize=(7.1, 3.2), sharey="row")
-    for r, (dataset, col, ylabel) in enumerate(ROWS):
-        for c, (kind, xlabel) in enumerate(KINDS):
+    fig, axes = plt.subplots(4, 2, figsize=(3.45, 5.6), sharey="col")
+    for r, (kind, xlabel) in enumerate(KINDS):
+        values = corr[kind]
+        for c, (dataset, col, ylabel) in enumerate(ROWS):
             ax = axes[r, c]
-            values = corr[kind]
             for key, _, color, marker, ls in METHODS:
                 base = clean[(clean["dataset"] == dataset) & (clean["method"] == key)][col]
                 rows = df[(df["dataset"] == dataset) & (df["method"] == key) & (df["corruption"] == kind)]
                 rows = rows.sort_values("severity")
-                xs = ["clean"] + [format(values[int(s) - 1], "g") for s in rows["severity"]]
+                xs = ["clean"] + [format(values[int(v) - 1], "g") for v in rows["severity"]]
                 ys = list(base.values[:1]) + list(rows[col].values)
-                ax.plot(range(len(ys)), ys, color=color, marker=marker, linestyle=ls, linewidth=1.2, markersize=3.5,
+                ax.plot(range(len(ys)), ys, color=color, marker=marker, linestyle=ls, linewidth=1.1, markersize=3.2,
                         markeredgecolor="white", markeredgewidth=0.4)
             ax.set_xticks(range(len(xs)))
             ax.set_xticklabels(xs)
             ax.grid(axis="y", color=GRID, linewidth=0.5)
             ax.set_axisbelow(True)
-            for s in ("top", "right"):
-                ax.spines[s].set_visible(False)
-            if r == 1:
-                ax.set_xlabel(xlabel)
-            if c == 0:
-                ax.set_ylabel(ylabel)
-        axes[r, 0].set_ylim(bottom=0)
-    handles = [Line2D([0], [0], color=color, marker=marker, linestyle=ls, linewidth=1.2, markersize=3.5,
+            for sp in ("top", "right"):
+                ax.spines[sp].set_visible(False)
+            ax.set_xlabel(xlabel, labelpad=1)
+            if r == 0:
+                ax.set_title(ylabel.replace("\n", " "), fontsize=7.5)
+    axes[0, 0].set_ylim(0.5, 1.0)
+    axes[0, 1].set_ylim(0, 0.4)
+    handles = [Line2D([0], [0], color=color, marker=marker, linestyle=ls, linewidth=1.1, markersize=3.2,
                       markeredgecolor="white", markeredgewidth=0.4, label=label)
                for _, label, color, marker, ls in METHODS]
-    fig.legend(handles=handles, loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.03))
-    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.legend(handles=handles, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.035))
+    fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=0.6, w_pad=0.8)
     fig.savefig(out, bbox_inches="tight")
     plt.close(fig)
 
 
-def figure_image(png, out, width):
-    img = np.asarray(Image.open(png).convert("RGB"))
-    h, w = img.shape[:2]
+def figure_image(png, out, width, tiles, cols):
+    img = Image.open(png).convert("RGB")
+    a = np.asarray(img)
+    th, tw = 224, 448
+    picked = []
+    for r in range(a.shape[0] // th):
+        for c in range(a.shape[1] // tw):
+            t = a[r * th:(r + 1) * th, c * tw:(c + 1) * tw]
+            if t.std() > 1 and len(picked) < tiles:
+                picked.append(t)
+    rows = (len(picked) + cols - 1) // cols
+    gap = 6
+    grid = np.full((rows * th + (rows - 1) * gap, cols * tw + (cols - 1) * gap, 3), 255, np.uint8)
+    for i, t in enumerate(picked):
+        r, c = divmod(i, cols)
+        grid[r * (th + gap):r * (th + gap) + th, c * (tw + gap):c * (tw + gap) + tw] = t
+    h, w = grid.shape[:2]
     fig = plt.figure(figsize=(width, width * h / w))
     ax = fig.add_axes((0, 0, 1, 1))
-    ax.imshow(img, interpolation="none")
+    ax.imshow(grid, interpolation="none")
     ax.axis("off")
     fig.savefig(out, dpi=max(300, int(w / width)))
     plt.close(fig)
+    return len(picked)
 
 
 def main():
@@ -144,7 +159,8 @@ def main():
     figure_corruptions(cfg, pd.read_csv(gate_dir / "gate_endpoints.csv"), out / "fig2_corruptions.pdf")
     png = res / "robustness" / "benchmark" / "rescue" / "rescued_gradcam.png"
     if png.exists():
-        figure_image(png, out / "fig3_rescued_gradcam.pdf", 7.1)
+        n = figure_image(png, out / "fig3_rescued_gradcam.pdf", 3.45, cfg["figures"]["rescue_tiles"], 2)
+        print("fig3 tiles", n)
     else:
         print("missing", png)
     print("figures written to", out)

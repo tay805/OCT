@@ -108,3 +108,4 @@ figures:
     efficientnet_b0: EfficientNet-B0
     convnext_tiny: ConvNeXt-T
     vit_small: ViT-S
+  rescue_tiles: 6
