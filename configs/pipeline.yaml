@@ -11,4 +11,5 @@ stages:
   - analysis
   - fusion
   - robustness
+  - figures
   - release

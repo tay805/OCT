@@ -7,3 +7,4 @@ pandas==2.2.3
 numpy==2.4.6
 pillow==13.0.0
 pyyaml==6.0.4
+matplotlib

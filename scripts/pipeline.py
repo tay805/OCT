@@ -112,6 +112,11 @@ def stage_analysis(base):
          "--splits", base + "/splits", "--results", base + "/results"])
 
 
+def stage_figures(base):
+    run([sys.executable, str(ROOT / "scripts" / "figures.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
+         "--results", base + "/results", "--out", base + "/figures"])
+
+
 def stage_release(base):
     run([sys.executable, str(ROOT / "scripts" / "release.py"), "--base", base])
 
@@ -156,7 +161,7 @@ def stage_compute(base):
 STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache,
           "train": stage_train, "predict": stage_predict, "metrics": stage_metrics, "explain": stage_explain,
           "compute": stage_compute, "analysis": stage_analysis, "fusion": stage_fusion, "robustness": stage_robustness,
-          "release": stage_release}
+          "figures": stage_figures, "release": stage_release}
 
 
 def main():
