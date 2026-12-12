@@ -75,3 +75,14 @@ compute:
   seed: 0
   warmup_batches: 10
   timed_batches: 50
+fusion:
+  cv_folds: 5
+  cv_seed: 2026
+  m1_c_grid: [0.01, 0.1, 1, 10]
+  m1_prob_floor: 1.0e-7
+  m2_tau_grid_start: 0.30
+  m2_tau_grid_stop: 0.95
+  m2_tau_grid_step: 0.05
+  m2_max_extra_cnv_to_dme: 0.005
+  comparators: [ensemble, resnet50, convnext_tiny]
+  post_hoc_comparators: [convnext_tiny]

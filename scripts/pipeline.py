@@ -106,6 +106,11 @@ def stage_metrics(base):
          "--splits", base + "/splits", "--results", base + "/results"])
 
 
+def stage_fusion(base):
+    run([sys.executable, str(ROOT / "scripts" / "fusion.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
+         "--splits", base + "/splits", "--results", base + "/results"])
+
+
 def stage_explain(base):
     if images_needed(base):
         run([sys.executable, str(ROOT / "scripts" / "explain.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
@@ -122,7 +127,7 @@ def stage_compute(base):
 STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache,
           "timing": stage_timing, "train": stage_train,
           "predict": stage_predict, "metrics": stage_metrics,
-          "explain": stage_explain, "compute": stage_compute}
+          "explain": stage_explain, "compute": stage_compute, "fusion": stage_fusion}
 
 
 def main():

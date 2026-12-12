@@ -7,3 +7,4 @@ stages:
   - metrics
   - explain
   - compute
+  - fusion
