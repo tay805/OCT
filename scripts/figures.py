@@ -19,8 +19,8 @@ from octbench.common import load_config
 
 METHODS = [("ensemble", "Ensemble", "#257de0", "o", "-"),
            ("convnext_tiny", "ConvNeXt-T", "#f47230", "s", "--"),
-           ("m2", "M2", "#00b894", "^", "-."),
-           ("m2_gated", "M2 with blur check", "#f2a600", "D", ":")]
+           ("m2", "Proposed rule", "#00b894", "^", "-."),
+           ("m2_gated", "Rule with sharpness check", "#f2a600", "D", ":")]
 KINDS = [("noise_sd", "Gaussian noise (SD)"), ("blur_sigma_px", "Gaussian blur ($\\sigma$, px)"),
          ("contrast_factor", "Contrast (factor)"), ("width_scale", "Width resampling (scale)")]
 ROWS = [("octdl", "DME_called_DME", "OCTDL DME\nsensitivity"),
