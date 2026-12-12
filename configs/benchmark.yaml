@@ -86,3 +86,15 @@ fusion:
   m2_max_extra_cnv_to_dme: 0.005
   comparators: [ensemble, resnet50, convnext_tiny]
   post_hoc_comparators: [convnext_tiny]
+robustness:
+  datasets: [kermany_test, octdl]
+  corruptions:
+    noise_sd: [0.02, 0.05, 0.1]
+    blur_sigma_px: [1, 2, 3]
+    contrast_factor: [0.8, 0.6, 0.4]
+    width_scale: [0.75, 0.5, 0.35]
+  noise_seed: 2026
+  m2_tau: 0.55
+  rescue_seed: 0
+  retina_blur_sigma_px: 3
+  rescue_figure_max: 24

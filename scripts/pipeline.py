@@ -38,6 +38,14 @@ def images_needed(base):
                 return True
     if not os.path.exists(f"{base}/results/compute/benchmark/compute_summary.csv"):
         return True
+    n_cond = len(cfg["robustness"]["datasets"]) * sum(len(v) for v in cfg["robustness"]["corruptions"].values())
+    for m in cfg["models"]:
+        for s in cfg["seeds"]:
+            meta = f"{base}/results/robustness/benchmark/corrupt/{m}/seed{s}/meta.json"
+            if not os.path.exists(meta) or len(read_json(meta).get("done", [])) < n_cond:
+                return True
+    if not os.path.exists(f"{base}/results/robustness/benchmark/rescue/rescue_meta.json"):
+        return True
     return False
 
 
@@ -111,6 +119,22 @@ def stage_fusion(base):
          "--splits", base + "/splits", "--results", base + "/results"])
 
 
+def stage_robustness(base):
+    cfg_path = str(ROOT / "configs" / "benchmark.yaml")
+    if images_needed(base):
+        cfg = load_config(ROOT / "configs" / "benchmark.yaml")
+        build_cache(base + "/splits/octdl_index.csv", LOCAL + "/octdl", CACHE + "/octdl", cfg["train"]["cache_size"],
+                    os.cpu_count())
+        run([sys.executable, str(ROOT / "scripts" / "corrupt_predict.py"), "--config", cfg_path,
+             "--split", base + "/splits/split.csv", "--kermany_cache", CACHE + "/kermany",
+             "--octdl_index", base + "/splits/octdl_index.csv", "--octdl_cache", CACHE + "/octdl",
+             "--results", base + "/results"])
+        run([sys.executable, str(ROOT / "scripts" / "rescue_explain.py"), "--config", cfg_path,
+             "--splits", base + "/splits", "--octdl_cache", CACHE + "/octdl", "--results", base + "/results"])
+    run([sys.executable, str(ROOT / "scripts" / "robustness.py"), "--config", cfg_path,
+         "--splits", base + "/splits", "--results", base + "/results"])
+
+
 def stage_explain(base):
     if images_needed(base):
         run([sys.executable, str(ROOT / "scripts" / "explain.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
@@ -127,7 +151,7 @@ def stage_compute(base):
 STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache,
           "timing": stage_timing, "train": stage_train,
           "predict": stage_predict, "metrics": stage_metrics,
-          "explain": stage_explain, "compute": stage_compute, "fusion": stage_fusion}
+          "explain": stage_explain, "compute": stage_compute, "fusion": stage_fusion, "robustness": stage_robustness}
 
 
 def main():

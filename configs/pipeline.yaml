@@ -8,3 +8,4 @@ stages:
   - explain
   - compute
   - fusion
+  - robustness
