@@ -4,3 +4,4 @@ stages:
   - cache
   - train
   - predict
+  - metrics

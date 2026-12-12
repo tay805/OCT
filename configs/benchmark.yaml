@@ -47,3 +47,9 @@ inference:
   amp: true
 runtime:
   checkpoint_every_minutes: 10
+stats:
+  bootstrap_resamples: 10000
+  bootstrap_seed: 2026
+  alpha: 0.05
+  ece_bins: 15
+  datasets: [kermany_test, octdl]

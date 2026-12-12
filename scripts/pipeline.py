@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from octbench.common import load_config
+from octbench.common import load_config, read_json
 from octbench.cache import build_cache
 from octbench.fetch import fetch_data
 
@@ -20,7 +20,25 @@ def run(cmd):
     subprocess.run(cmd, check=True)
 
 
+def images_needed(base):
+    cfg = load_config(ROOT / "configs" / "benchmark.yaml")
+    if not os.path.exists(base + "/splits/prepare_done.json"):
+        return True
+    for m in cfg["models"]:
+        for s in cfg["seeds"]:
+            run_dir = f"{base}/results/benchmark/{m}/seed{s}"
+            meta = f"{base}/results/predictions/benchmark/{m}/seed{s}/meta.json"
+            if not os.path.exists(run_dir + "/run.json") or not os.path.exists(meta):
+                return True
+            if len(read_json(meta).get("done", [])) < 5:
+                return True
+    return False
+
+
 def stage_data(base):
+    if not images_needed(base):
+        print("all training and prediction outputs exist; images not needed")
+        return
     fetch_data(base, LOCAL)
 
 
@@ -38,6 +56,9 @@ def stage_inspect(base):
 
 
 def stage_cache(base):
+    if not images_needed(base):
+        print("all training and prediction outputs exist; cache not needed")
+        return
     cfg = load_config(ROOT / "configs" / "benchmark.yaml")
     build_cache(base + "/splits/split.csv", LOCAL + "/kermany", CACHE + "/kermany", cfg["train"]["cache_size"],
                 os.cpu_count())
@@ -62,6 +83,9 @@ def stage_train(base):
 
 
 def stage_predict(base):
+    if not images_needed(base):
+        print("all prediction outputs exist")
+        return
     cfg = load_config(ROOT / "configs" / "benchmark.yaml")
     build_cache(base + "/splits/octdl_index.csv", LOCAL + "/octdl", CACHE + "/octdl", cfg["train"]["cache_size"],
                 os.cpu_count())
@@ -71,9 +95,14 @@ def stage_predict(base):
          "--results", base + "/results"])
 
 
+def stage_metrics(base):
+    run([sys.executable, str(ROOT / "scripts" / "metrics.py"), "--config", str(ROOT / "configs" / "benchmark.yaml"),
+         "--splits", base + "/splits", "--results", base + "/results"])
+
+
 STAGES = {"data": stage_data, "prepare": stage_prepare, "inspect": stage_inspect, "cache": stage_cache,
           "timing": stage_timing, "train": stage_train,
-          "predict": stage_predict}
+          "predict": stage_predict, "metrics": stage_metrics}
 
 
 def main():
