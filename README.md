@@ -41,7 +41,7 @@ Kermany file names follow `DISEASE-PATIENTID-IMAGENO.jpeg`; the patient ID is ta
 
 ## Running
 
-`notebooks/run.ipynb` is a fixed launcher: keep one copy in Google Drive and open it in Colab with a T4 GPU. It mounts Drive, clones or updates this repository, installs `requirements.txt`, and runs `scripts/pipeline.py`, which executes the stages listed in `configs/pipeline.yaml` in order. Code changes arrive through the repository, so the notebook itself does not need to be replaced. Set `BASE` in its first cell to the Drive folder for data and outputs (USE_YOUR_PATH). If the repository is private, store a GitHub fine-grained personal access token with read-only access to its contents as the Colab secret `GITHUB_TOKEN`; without the secret the notebook clones without authentication.
+`notebooks/run.ipynb` is a fixed launcher: keep one copy in Google Drive and open it in Colab with a T4 GPU. It mounts Drive, clones or updates this repository, installs `requirements.txt`, and runs `scripts/pipeline.py`, which executes the stages listed in `configs/pipeline.yaml` in order. Code changes arrive through the repository, so the notebook itself does not need to be replaced. Set `BASE` in its first cell to the Drive folder for data and outputs (USE_YOUR_PATH). The notebook clones the repository with a GitHub fine-grained personal access token (read-only access to repository contents) stored as the Colab secret `GITHUB_TOKEN`. The notebook in this repository is the executed copy of the reported run, with the Drive path replaced by USE_YOUR_PATH; its output shows every stage of the final run, most of them skipping because their outputs already existed.
 
 | Stage | What it does |
 | --- | --- |
@@ -180,7 +180,7 @@ Blur check (added after the robustness results showed that M2 calls many CNV ima
 | `results/metrics/<tag>/octdl_out_of_label_space.csv` | predicted-class counts for OCTDL classes outside the label space |
 | `results/predictions/<tag>/<model>/seed<k>/meta.json` | checkpoint, split and OCTDL index hashes the predictions came from, and the sets finished |
 | `results/analysis/<tag>/octdl_dme_gap.json` | output of the analysis stage |
-| `results/environment.json` | Python, package, CUDA and GPU versions of the last run |
+| `results/environment.json` | Python, package, CUDA and GPU versions of the last run (reported run: Python 3.13.18, torch 2.14.1+cu130, torchvision 0.29.1+cu130, CUDA 13.0, Tesla T4) |
 | `results/results_manifest.csv` | path, size and SHA-256 of every split and result file except checkpoints, maps and caches |
 
 A run is skipped only when its `run.json` holds the same run hash, which covers the model, seed, settings and the SHA-256 of `split.csv`; any change re-runs it.
