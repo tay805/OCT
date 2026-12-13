@@ -1,0 +1,6 @@
+{
+  "percentile": 1,
+  "threshold": 0.0022245964501053095,
+  "val_tune_median": 0.007109024096280336,
+  "val_tune_n": 12562
+}

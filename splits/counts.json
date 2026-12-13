@@ -1,0 +1,170 @@
+{
+  "config_sha256": "f91e49bd6fc5de63fdeae33ff388a56df581a1844e4c6dbc372a2cbf9594456f",
+  "kermany": [
+    {
+      "images": 250,
+      "label": "CNV",
+      "patients": 178,
+      "subset": "test"
+    },
+    {
+      "images": 250,
+      "label": "DME",
+      "patients": 167,
+      "subset": "test"
+    },
+    {
+      "images": 250,
+      "label": "DRUSEN",
+      "patients": 169,
+      "subset": "test"
+    },
+    {
+      "images": 484,
+      "label": "NORMAL",
+      "patients": 400,
+      "subset": "test"
+    },
+    {
+      "images": 2795,
+      "label": "CNV",
+      "patients": 71,
+      "subset": "test_extended"
+    },
+    {
+      "images": 1009,
+      "label": "DME",
+      "patients": 76,
+      "subset": "test_extended"
+    },
+    {
+      "images": 1117,
+      "label": "DRUSEN",
+      "patients": 64,
+      "subset": "test_extended"
+    },
+    {
+      "images": 5175,
+      "label": "NORMAL",
+      "patients": 448,
+      "subset": "test_extended"
+    },
+    {
+      "images": 26148,
+      "label": "CNV",
+      "patients": 565,
+      "subset": "train"
+    },
+    {
+      "images": 7551,
+      "label": "DME",
+      "patients": 486,
+      "subset": "train"
+    },
+    {
+      "images": 5676,
+      "label": "DRUSEN",
+      "patients": 509,
+      "subset": "train"
+    },
+    {
+      "images": 36396,
+      "label": "NORMAL",
+      "patients": 3105,
+      "subset": "train"
+    },
+    {
+      "images": 3794,
+      "label": "CNV",
+      "patients": 82,
+      "subset": "val_select"
+    },
+    {
+      "images": 1138,
+      "label": "DME",
+      "patients": 67,
+      "subset": "val_select"
+    },
+    {
+      "images": 1061,
+      "label": "DRUSEN",
+      "patients": 79,
+      "subset": "val_select"
+    },
+    {
+      "images": 5236,
+      "label": "NORMAL",
+      "patients": 446,
+      "subset": "val_select"
+    },
+    {
+      "images": 4468,
+      "label": "CNV",
+      "patients": 73,
+      "subset": "val_tune"
+    },
+    {
+      "images": 1650,
+      "label": "DME",
+      "patients": 80,
+      "subset": "val_tune"
+    },
+    {
+      "images": 762,
+      "label": "DRUSEN",
+      "patients": 61,
+      "subset": "val_tune"
+    },
+    {
+      "images": 5682,
+      "label": "NORMAL",
+      "patients": 443,
+      "subset": "val_tune"
+    }
+  ],
+  "octdl": [
+    {
+      "images": 1231,
+      "in_label_space": false,
+      "label": "AMD",
+      "patients": 421
+    },
+    {
+      "images": 155,
+      "in_label_space": false,
+      "label": "ERM",
+      "patients": 71
+    },
+    {
+      "images": 22,
+      "in_label_space": false,
+      "label": "RAO",
+      "patients": 11
+    },
+    {
+      "images": 101,
+      "in_label_space": false,
+      "label": "RVO",
+      "patients": 50
+    },
+    {
+      "images": 76,
+      "in_label_space": false,
+      "label": "VID",
+      "patients": 51
+    },
+    {
+      "images": 147,
+      "in_label_space": true,
+      "label": "DME",
+      "patients": 107
+    },
+    {
+      "images": 332,
+      "in_label_space": true,
+      "label": "NO",
+      "patients": 110
+    }
+  ],
+  "split_csv_sha256": "5be98e845b2f8021c35036001c1736fe70c56129247dc19b1a94dde9b4ad6e2f"
+}

@@ -1,0 +1,55 @@
+{
+  "pairs": 28466,
+  "pairs_confirmed": 44,
+  "pairs_by_hamming": {
+    "0": 74,
+    "2": 1725,
+    "4": 26667
+  },
+  "confirmed_by_hamming": {
+    "0": 44,
+    "2": 0,
+    "4": 0
+  },
+  "same_label_fraction_confirmed": 1.0,
+  "same_label_fraction_rejected": 0.6032298923369221,
+  "ssim_quantiles": {
+    "0": 0.116345838682216,
+    "0.05": 0.3295535485038312,
+    "0.25": 0.42011461297485486,
+    "0.5": 0.47912615266995734,
+    "0.75": 0.5336890150331297,
+    "0.95": 0.6056967904168281,
+    "0.99": 0.6527725966664853,
+    "1": 1.0
+  },
+  "ssim_histogram_0.05_bins": {
+    "0.10": 4,
+    "0.15": 29,
+    "0.20": 164,
+    "0.25": 554,
+    "0.30": 1471,
+    "0.35": 3049,
+    "0.40": 5136,
+    "0.45": 6632,
+    "0.50": 6145,
+    "0.55": 3627,
+    "0.60": 1334,
+    "0.65": 255,
+    "0.70": 20,
+    "0.75": 2,
+    "0.95": 44
+  },
+  "label_pairs_confirmed": {
+    "CNV|CNV": 3,
+    "DME|DME": 3,
+    "DRUSEN|DRUSEN": 19,
+    "NORMAL|NORMAL": 19
+  },
+  "subset_pairs_confirmed": {
+    "test|test": 25,
+    "train|train": 19
+  },
+  "sample_seed": 2026,
+  "sample_rule": "15 confirmed pairs (lowest SSIM first, to show the boundary) and 15 rejected pairs (highest SSIM first)"
+}

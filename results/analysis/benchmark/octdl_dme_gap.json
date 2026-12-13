@@ -1,0 +1,68 @@
+{
+  "aspect_hit_vs_miss_mannwhitney_p": 0.20826165996183343,
+  "aspect_median_hit_miss_normal": [
+    2.7371713008649214,
+    2.739130434782609,
+    2.753125
+  ],
+  "dme_found_by_all_models": 92,
+  "dme_images_missed_by_k_of_runs": [
+    69,
+    14,
+    5,
+    8,
+    7,
+    3,
+    7,
+    7,
+    1,
+    7,
+    7,
+    4,
+    0,
+    1,
+    0,
+    7
+  ],
+  "dme_missed_by_all_models": 7,
+  "dme_patients": 107,
+  "dme_patients_all_images_missed": 8,
+  "dme_patients_with_any_miss": 18,
+  "ensemble_dme_predicted_as": {
+    "CNV": 25,
+    "DME": 120,
+    "DRUSEN": 0,
+    "NORMAL": 2
+  },
+  "ensemble_missed_dme_median_p_dme": 0.3426188698666667,
+  "height_median_hit_miss_normal": [
+    320.5,
+    311.0,
+    321.0
+  ],
+  "mean_softmax_ensemble_dme_sensitivity": 0.8163265306122449,
+  "mean_softmax_ensemble_normal_accuracy": 0.9939759036144579,
+  "n_dme": 147,
+  "n_normal": 332,
+  "oracle_any_model_dme_sensitivity": 0.9523809523809523,
+  "seed_avg_dme_sensitivity": {
+    "convnext_tiny": 0.9047619047619048,
+    "densenet121": 0.8027210884353742,
+    "efficientnet_b0": 0.8027210884353742,
+    "resnet50": 0.7891156462585034,
+    "vit_small": 0.7074829931972789
+  },
+  "seed_avg_normal_not_called_dme": {
+    "convnext_tiny": 0.9969879518072289,
+    "densenet121": 1.0,
+    "efficientnet_b0": 0.9969879518072289,
+    "resnet50": 0.9969879518072289,
+    "vit_small": 0.9789156626506024
+  },
+  "width_hit_vs_miss_mannwhitney_p": 0.00016645693363375719,
+  "width_median_hit_miss_normal": [
+    881.0,
+    742.0,
+    882.0
+  ]
+}

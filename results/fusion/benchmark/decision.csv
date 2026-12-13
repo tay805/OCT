@@ -1,0 +1,7 @@
+method,comparator,post_hoc,primary_verdict,safety_worse,improvement
+m1,ensemble,False,method better,macro_f1,False
+m1,resnet50,False,method better,,True
+m1,convnext_tiny,True,not separable,,False
+m2,ensemble,False,method better,,True
+m2,resnet50,False,method better,,True
+m2,convnext_tiny,True,not separable,,False

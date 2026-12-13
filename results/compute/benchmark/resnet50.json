@@ -1,0 +1,17 @@
+{
+  "batch_size": 64,
+  "checkpoint_sha256": "7edd69258f748b0c838e22efd1ba49548f6306c9c122666ece37579e0495b01c",
+  "cuda": "13.0",
+  "driver": "580.82.07",
+  "forward_ms_per_image_mean": 1.0664855937511675,
+  "forward_ms_per_image_sd_over_batches": 0.009375880007483238,
+  "gpu": "Tesla T4",
+  "key_hash": "97615ce6ff5cfcac5705903b1a5460f266324294b6c144494861ac7497f02b4e",
+  "model": "resnet50",
+  "peak_inference_memory_bytes": 507471360,
+  "preprocess_ms_per_image_mean": 0.021476833751989943,
+  "timed_batches": 50,
+  "timm": "1.0.32",
+  "torch": "2.14.1+cu130",
+  "warmup_batches": 10
+}

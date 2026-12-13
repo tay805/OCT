@@ -1,0 +1,44 @@
+{
+  "key": {
+    "batch": 64,
+    "blur_gate": {
+      "measure": "variance_of_laplacian_on_cache_image_0_to_1",
+      "threshold_percentile_val_tune": 1
+    },
+    "octdl": "7ccf87970b8e407e35b588c9c105504965b0fe4bd02268eb897843510835366f",
+    "robustness": {
+      "corruptions": {
+        "blur_sigma_px": [
+          1,
+          2,
+          3
+        ],
+        "contrast_factor": [
+          0.8,
+          0.6,
+          0.4
+        ],
+        "noise_sd": [
+          0.02,
+          0.05,
+          0.1
+        ],
+        "width_scale": [
+          0.75,
+          0.5,
+          0.35
+        ]
+      },
+      "datasets": [
+        "kermany_test",
+        "octdl"
+      ],
+      "m2_tau": 0.55,
+      "noise_seed": 2026,
+      "rescue_figure_max": 24,
+      "rescue_seed": 0,
+      "retina_blur_sigma_px": 3
+    },
+    "split": "5be98e845b2f8021c35036001c1736fe70c56129247dc19b1a94dde9b4ad6e2f"
+  }
+}

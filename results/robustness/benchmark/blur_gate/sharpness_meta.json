@@ -1,0 +1,73 @@
+{
+  "done": [
+    "kermany_val_tune__none_0",
+    "kermany_test__none_0",
+    "octdl__none_0",
+    "kermany_test__noise_sd_1",
+    "kermany_test__noise_sd_2",
+    "kermany_test__noise_sd_3",
+    "kermany_test__blur_sigma_px_1",
+    "kermany_test__blur_sigma_px_2",
+    "kermany_test__blur_sigma_px_3",
+    "kermany_test__contrast_factor_1",
+    "kermany_test__contrast_factor_2",
+    "kermany_test__contrast_factor_3",
+    "kermany_test__width_scale_1",
+    "kermany_test__width_scale_2",
+    "kermany_test__width_scale_3",
+    "octdl__noise_sd_1",
+    "octdl__noise_sd_2",
+    "octdl__noise_sd_3",
+    "octdl__blur_sigma_px_1",
+    "octdl__blur_sigma_px_2",
+    "octdl__blur_sigma_px_3",
+    "octdl__contrast_factor_1",
+    "octdl__contrast_factor_2",
+    "octdl__contrast_factor_3",
+    "octdl__width_scale_1",
+    "octdl__width_scale_2",
+    "octdl__width_scale_3"
+  ],
+  "key": {
+    "batch": 64,
+    "blur_gate": {
+      "measure": "variance_of_laplacian_on_cache_image_0_to_1",
+      "threshold_percentile_val_tune": 1
+    },
+    "octdl": "7ccf87970b8e407e35b588c9c105504965b0fe4bd02268eb897843510835366f",
+    "robustness": {
+      "corruptions": {
+        "blur_sigma_px": [
+          1,
+          2,
+          3
+        ],
+        "contrast_factor": [
+          0.8,
+          0.6,
+          0.4
+        ],
+        "noise_sd": [
+          0.02,
+          0.05,
+          0.1
+        ],
+        "width_scale": [
+          0.75,
+          0.5,
+          0.35
+        ]
+      },
+      "datasets": [
+        "kermany_test",
+        "octdl"
+      ],
+      "m2_tau": 0.55,
+      "noise_seed": 2026,
+      "rescue_figure_max": 24,
+      "rescue_seed": 0,
+      "retina_blur_sigma_px": 3
+    },
+    "split": "5be98e845b2f8021c35036001c1736fe70c56129247dc19b1a94dde9b4ad6e2f"
+  }
+}

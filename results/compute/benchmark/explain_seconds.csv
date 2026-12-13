@@ -1,0 +1,17 @@
+model,explainer,explain_seconds_per_image_mean
+resnet50,gradcam,0.023591403055015645
+resnet50,gradcampp,0.02330475872997563
+resnet50,ig,0.3180708037199952
+densenet121,gradcam,0.0585881866874433
+densenet121,gradcampp,0.05854666416252026
+densenet121,ig,0.3181254458499916
+efficientnet_b0,gradcam,0.03281652259252719
+efficientnet_b0,gradcampp,0.03216859687748406
+efficientnet_b0,ig,0.1519942658050331
+convnext_tiny,gradcam,0.030714893342474126
+convnext_tiny,gradcampp,0.0328949060200011
+convnext_tiny,ig,0.4042249754349905
+vit_small,gradcam,0.023219654482511443
+vit_small,gradcampp,0.022993002237526476
+vit_small,ig,0.37134319203500127
+vit_small,rollout,0.01374516534749541

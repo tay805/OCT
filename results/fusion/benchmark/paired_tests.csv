@@ -1,0 +1,37 @@
+rate_a,rate_b,diff,ci_low,ci_high,n_a_only,n_b_only,p,test,n_images,n_groups,dataset,endpoint,role,better_is,method,comparator,post_hoc,p_holm,verdict
+0.9387755102040817,0.8163265306122449,0.12244897959183673,0.05755395683453238,0.19480927877154286,18.0,0.0,7.62939453125e-06,exact McNemar,147,107,octdl,dme_sensitivity,primary,higher,m1,ensemble,False,3.0517578125e-05,method better
+0.9387755102040817,0.7891156462585034,0.14965986394557823,0.0851063829787234,0.21739869860987862,22.0,0.0,4.76837158203125e-07,exact McNemar,147,107,octdl,dme_sensitivity,primary,higher,m1,resnet50,False,2.86102294921875e-06,method better
+0.9387755102040817,0.9047619047619048,0.034013605442176874,0.006493506493506494,0.07317479674796741,5.0,0.0,0.0625,exact McNemar,147,107,octdl,dme_sensitivity,primary,higher,m1,convnext_tiny,True,0.125,not separable
+0.9319727891156463,0.8163265306122449,0.11564625850340136,0.05441781363708274,0.18421052631578946,17.0,0.0,1.52587890625e-05,exact McNemar,147,107,octdl,dme_sensitivity,primary,higher,m2,ensemble,False,4.57763671875e-05,method better
+0.9319727891156463,0.7891156462585034,0.14285714285714285,0.08163265306122448,0.20754716981132076,21.0,0.0,9.5367431640625e-07,exact McNemar,147,107,octdl,dme_sensitivity,primary,higher,m2,resnet50,False,4.76837158203125e-06,method better
+0.9319727891156463,0.9047619047619048,0.027210884353741496,0.0064516129032258064,0.05634467180441128,4.0,0.0,0.125,exact McNemar,147,107,octdl,dme_sensitivity,primary,higher,m2,convnext_tiny,True,0.125,not separable
+0.0030120481927710845,0.0030120481927710845,0.0,0.0,0.0,0.0,0.0,1.0,exact McNemar,332,110,octdl,normal_called_dme,safety,lower,m1,ensemble,False,1.0,not separable
+0.0030120481927710845,0.0030120481927710845,0.0,0.0,0.0,0.0,0.0,1.0,exact McNemar,332,110,octdl,normal_called_dme,safety,lower,m1,resnet50,False,1.0,not separable
+0.0030120481927710845,0.0030120481927710845,0.0,0.0,0.0,0.0,0.0,1.0,exact McNemar,332,110,octdl,normal_called_dme,safety,lower,m1,convnext_tiny,True,1.0,not separable
+0.0030120481927710845,0.0030120481927710845,0.0,0.0,0.0,0.0,0.0,1.0,exact McNemar,332,110,octdl,normal_called_dme,safety,lower,m2,ensemble,False,1.0,not separable
+0.0030120481927710845,0.0030120481927710845,0.0,0.0,0.0,0.0,0.0,1.0,exact McNemar,332,110,octdl,normal_called_dme,safety,lower,m2,resnet50,False,1.0,not separable
+0.0030120481927710845,0.0030120481927710845,0.0,0.0,0.0,0.0,0.0,1.0,exact McNemar,332,110,octdl,normal_called_dme,safety,lower,m2,convnext_tiny,True,1.0,not separable
+0.9787467434526258,0.9447491458370797,0.033997597615546105,0.01499311850032597,0.05624287835995319,,,0.0,paired group bootstrap,479,217,octdl,macro_f1,secondary,higher,m1,ensemble,False,0.0,method better
+0.9787467434526258,0.9341307814992026,0.04461596195342321,0.024927107838253616,0.06694252110333143,,,0.0,paired group bootstrap,479,217,octdl,macro_f1,secondary,higher,m1,resnet50,False,0.0,method better
+0.9787467434526258,0.9687915362517686,0.009955207200857186,0.0017168255573210222,0.021857116819710427,,,0.0366,paired group bootstrap,479,217,octdl,macro_f1,secondary,higher,m1,convnext_tiny,True,0.0366,method better
+0.9776897061931938,0.9447491458370797,0.032940560356114146,0.014912637174664779,0.05439938786996705,,,0.0,paired group bootstrap,479,217,octdl,macro_f1,secondary,higher,m2,ensemble,False,0.0,method better
+0.9776897061931938,0.9341307814992026,0.04355892469399125,0.024542726803601696,0.064988836554674,,,0.0,paired group bootstrap,479,217,octdl,macro_f1,secondary,higher,m2,resnet50,False,0.0,method better
+0.9776897061931938,0.9687915362517686,0.008898169941425227,0.0018274260461760145,0.01856134903969491,,,0.0152,paired group bootstrap,479,217,octdl,macro_f1,secondary,higher,m2,convnext_tiny,True,0.0304,method better
+0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,exact McNemar,250,176,kermany_test,cnv_called_dme,safety,lower,m1,ensemble,False,1.0,not separable
+0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,exact McNemar,250,176,kermany_test,cnv_called_dme,safety,lower,m1,resnet50,False,1.0,not separable
+0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,exact McNemar,250,176,kermany_test,cnv_called_dme,safety,lower,m1,convnext_tiny,True,1.0,not separable
+0.004,0.0,0.004,0.0,0.01327433628318584,1.0,0.0,1.0,exact McNemar,250,176,kermany_test,cnv_called_dme,safety,lower,m2,ensemble,False,1.0,not separable
+0.004,0.0,0.004,0.0,0.01327433628318584,1.0,0.0,1.0,exact McNemar,250,176,kermany_test,cnv_called_dme,safety,lower,m2,resnet50,False,1.0,not separable
+0.004,0.0,0.004,0.0,0.01327433628318584,1.0,0.0,1.0,exact McNemar,250,176,kermany_test,cnv_called_dme,safety,lower,m2,convnext_tiny,True,1.0,not separable
+0.9683823057177154,0.9784964498195308,-0.010114144101815326,-0.018636167539270894,-0.003147239148043196,,,0.0028,paired group bootstrap,1234,841,kermany_test,macro_f1,safety,higher,m1,ensemble,False,0.0168,method worse
+0.9683823057177154,0.9756024435443327,-0.0072201378266172345,-0.016229424356704776,0.0006144385203992877,,,0.074,paired group bootstrap,1234,841,kermany_test,macro_f1,safety,higher,m1,resnet50,False,0.37,not separable
+0.9683823057177154,0.974055597706051,-0.005673291988335549,-0.015363880843328315,0.00295337810177022,,,0.2148,paired group bootstrap,1234,841,kermany_test,macro_f1,safety,higher,m1,convnext_tiny,True,0.8248,not separable
+0.9784613247904057,0.9784964498195308,-3.5125029125060436e-05,-0.0029826094501201076,0.002842644306222932,,,0.9448,paired group bootstrap,1234,841,kermany_test,macro_f1,safety,higher,m2,ensemble,False,0.9448,not separable
+0.9784613247904057,0.9756024435443327,0.0028588812460730306,-0.0029678101201783547,0.008871905322775903,,,0.3642,paired group bootstrap,1234,841,kermany_test,macro_f1,safety,higher,m2,resnet50,False,0.8248,not separable
+0.9784613247904057,0.974055597706051,0.004405727084354716,-0.0022884215966754327,0.011205514097509311,,,0.2062,paired group bootstrap,1234,841,kermany_test,macro_f1,safety,higher,m2,convnext_tiny,True,0.8248,not separable
+1.0,0.996,0.004,0.0,0.013333333333333334,1.0,0.0,1.0,exact McNemar,250,164,kermany_test,dme_sensitivity,secondary,higher,m1,ensemble,False,1.0,not separable
+1.0,0.984,0.016,0.0036363636363636364,0.034485741558286556,4.0,0.0,0.125,exact McNemar,250,164,kermany_test,dme_sensitivity,secondary,higher,m1,resnet50,False,0.75,not separable
+1.0,0.988,0.012,0.0,0.027972727272727264,3.0,0.0,0.25,exact McNemar,250,164,kermany_test,dme_sensitivity,secondary,higher,m1,convnext_tiny,True,1.0,not separable
+1.0,0.996,0.004,0.0,0.013333333333333334,1.0,0.0,1.0,exact McNemar,250,164,kermany_test,dme_sensitivity,secondary,higher,m2,ensemble,False,1.0,not separable
+1.0,0.984,0.016,0.0036363636363636364,0.034485741558286556,4.0,0.0,0.125,exact McNemar,250,164,kermany_test,dme_sensitivity,secondary,higher,m2,resnet50,False,0.75,not separable
+1.0,0.988,0.012,0.0,0.027972727272727264,3.0,0.0,0.25,exact McNemar,250,164,kermany_test,dme_sensitivity,secondary,higher,m2,convnext_tiny,True,1.0,not separable

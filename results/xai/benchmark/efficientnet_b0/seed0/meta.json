@@ -1,0 +1,106 @@
+{
+  "done": [
+    "gradcam_0",
+    "gradcam_100",
+    "gradcam_150",
+    "gradcam_200",
+    "gradcam_250",
+    "gradcam_300",
+    "gradcam_350",
+    "gradcam_50",
+    "gradcampp_0",
+    "gradcampp_100",
+    "gradcampp_150",
+    "gradcampp_200",
+    "gradcampp_250",
+    "gradcampp_300",
+    "gradcampp_350",
+    "gradcampp_50",
+    "ig_0",
+    "ig_100",
+    "ig_150",
+    "ig_200",
+    "ig_250",
+    "ig_300",
+    "ig_350",
+    "ig_50"
+  ],
+  "key": {
+    "checkpoint_sha256": "7ddb5f84eabbf28a659550ffefe15c2539ef4f9c9470837192f45377293c4e30",
+    "explainers": [
+      "gradcam",
+      "gradcampp",
+      "ig"
+    ],
+    "split_sha256": "5be98e845b2f8021c35036001c1736fe70c56129247dc19b1a94dde9b4ad6e2f",
+    "train": {
+      "amp": true,
+      "augment_on": "gpu",
+      "batch_size": 32,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "cache_size": 256,
+      "cudnn_benchmark": false,
+      "hflip_p": 0.5,
+      "image_size": 224,
+      "lr": 0.0001,
+      "max_epochs": 15,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "num_workers": 2,
+      "patience": 4,
+      "rotation_deg": 10,
+      "rrc_ratio": [
+        0.9,
+        1.1
+      ],
+      "rrc_scale": [
+        0.8,
+        1.0
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "warmup_epochs": 1,
+      "weight_decay": 0.05
+    },
+    "xai": {
+      "blur_sigma_px": 10,
+      "chunk": 50,
+      "curve_fraction_per_step": 0.02,
+      "explainers": [
+        "gradcam",
+        "gradcampp",
+        "ig",
+        "rollout"
+      ],
+      "ig_baseline": "black",
+      "ig_steps": 50,
+      "noise_sd": 0.01,
+      "noise_seed": 2026,
+      "random_init_seed": 2026,
+      "rollout_models": [
+        "vit_small"
+      ],
+      "seeds": [
+        0
+      ],
+      "target_layers": {
+        "convnext_tiny": "stages.3",
+        "densenet121": "features",
+        "efficientnet_b0": "bn2",
+        "resnet50": "layer4",
+        "vit_small": "blocks.11.norm1"
+      }
+    },
+    "xai_subset_sha256": "4a99ec2c37fcf3aa7e5883c168c27b93476757142eeb1b4a3209d699883af0b6"
+  },
+  "key_hash": "7fc120085576375c6a996ef1e7a5a0bec5d26c8f9ebb4404ec4d283a9b7fccc2"
+}

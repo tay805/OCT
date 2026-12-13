@@ -1,0 +1,4 @@
+group_kind,n,median_models_voting_dme,median_cam_share_in_retina,median_retina_area_share
+found_by_ensemble,120,5.0,0.7367765307426453,0.37491031568877553
+missed_by_m2,10,0.0,0.7090856730937958,0.3909040178571429
+rescued,17,2.0,0.7576948404312134,0.3639588647959184

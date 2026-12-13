@@ -23,6 +23,8 @@ Code for a controlled benchmark of image classifiers and explanation methods for
 | `octbench/` | shared code: data indexing and hashing, image cache, training, prediction, metrics, explanations, fusion and corruptions |
 | `configs/benchmark.yaml` | every setting of every stage |
 | `configs/pipeline.yaml` | the list of stages |
+| `splits/` | the patient-level split of the reported run (`split.csv`) and its leakage and count reports |
+| `results/` | result files of the reported run: training logs, metrics, fusion, robustness, explanation and compute summaries, and `results_manifest.csv` |
 
 Some keys in `configs/benchmark.yaml` (`split.group_by`, `split.subset_priority`, `train.augment_on`, `xai.ig_baseline`, `blur_gate.measure`) describe fixed choices rather than switch them. They are part of the settings hashes that decide whether outputs are up to date, so they are kept.
 
@@ -188,8 +190,10 @@ A run is skipped only when its `run.json` holds the same run hash, which covers 
 
 ## Checking a reproduction
 
+The `splits/` and `results/` folders of this repository hold the files of the reported run that the paper's tables and figures are drawn from. Model checkpoints, per-image explanation maps and per-image predictions under corruption are not included because of their size; the pipeline regenerates them. Every included file is listed with its SHA-256 in `results/results_manifest.csv`.
+
 `results/results_manifest.csv` lists the SHA-256 of every split and result file of the reported run. After a full run, `scripts/release.py` writes the same file for the new run, so the two can be compared file by file. Training on a GPU is not bit-for-bit deterministic, so files downstream of training may differ in the last digits; the split files do not depend on the GPU.
 
 ## Licence
 
-Code: MIT, see `LICENSE`. Data: CC BY 4.0, as given by the two Mendeley Data records above; the data are not included in this repository.
+Code: MIT, see `LICENSE`. Data: CC BY 4.0, as given by the two Mendeley Data records above; the images are not included in this repository; `splits/split.csv` lists file names, patient identifiers and labels only.

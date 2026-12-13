@@ -1,0 +1,23 @@
+{
+  "kermany": {
+    "record": "doi 10.17632/rscbjbr9sj.3",
+    "filename": "ZhangLabData.zip",
+    "bytes": 8441154111,
+    "sha256": "acbc42869440eec719361942d0ba560f132742230262f22e78bfb93eb5ea4563",
+    "sha256_matches_mendeley": true,
+    "cache_bytes": 8183009280
+  },
+  "octdl": {
+    "source": "USE_YOUR_PATH/raw/octdl",
+    "files": {
+      "OCTDL.zip": {
+        "bytes": 398564236,
+        "sha256": "637a72ff3319645aac30408d4d838189337ac0b8b0f9faabf7c8156d271f46f7"
+      },
+      "OCTDL_labels.csv": {
+        "bytes": 109541,
+        "sha256": "b7db437cfe67741623f26e8bb2cef0f4d6828d6d86150f752f412da1c4ee8b3a"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "key": {
+    "fusion": "2319cd296427d4ecbb8319e984439380c411d9ea58a58cae85fa99a9d1da3d6a",
+    "robustness": {
+      "corruptions": {
+        "blur_sigma_px": [
+          1,
+          2,
+          3
+        ],
+        "contrast_factor": [
+          0.8,
+          0.6,
+          0.4
+        ],
+        "noise_sd": [
+          0.02,
+          0.05,
+          0.1
+        ],
+        "width_scale": [
+          0.75,
+          0.5,
+          0.35
+        ]
+      },
+      "datasets": [
+        "kermany_test",
+        "octdl"
+      ],
+      "m2_tau": 0.55,
+      "noise_seed": 2026,
+      "rescue_figure_max": 24,
+      "rescue_seed": 0,
+      "retina_blur_sigma_px": 3
+    },
+    "xai": {
+      "convnext_tiny": "stages.3",
+      "densenet121": "features",
+      "efficientnet_b0": "bn2",
+      "resnet50": "layer4",
+      "vit_small": "blocks.11.norm1"
+    }
+  }
+}
