@@ -22,9 +22,11 @@ BUNDLE_PREFIXES = ("results/metrics/", "results/fusion/", "results/compute/", "r
 
 
 def in_bundle(path):
+    if Path(path).suffix in SKIP_SUFFIXES or path.endswith(".pkl"):
+        return False
     if path in BUNDLE_FILES:
         return True
-    if not path.startswith(BUNDLE_PREFIXES) or path.endswith(".pkl"):
+    if not path.startswith(BUNDLE_PREFIXES):
         return False
     if path.startswith("results/xai/") and ("part_" in path or "maps_" in path):
         return False
@@ -43,7 +45,7 @@ def write_bundle(base):
         for p in files:
             z.write(base / p, p)
     tmp.replace(out)
-    print("bundle files:", len(files), "->", out)
+    print("bundle files:", len(files), "bytes:", out.stat().st_size, "->", out)
 
 
 def main():
